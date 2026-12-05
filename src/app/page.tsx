@@ -64,7 +64,7 @@ export default function Home() {
       // Pan-Arab catalogue (234 unis across the Arab world), not the legacy 35-row LB table
       supabase.from('universities_global').select('id', { count: 'exact', head: true }),
       supabase.from('majors').select('id', { count: 'exact', head: true }),
-      supabase.from('scholarships').select('id', { count: 'exact', head: true }),
+      supabase.from('scholarships').select('id', { count: 'exact', head: true }).eq('active', true),
     ]).then(([u, m, s]) => {
       setCounts({
         universities: u.count ?? 234,

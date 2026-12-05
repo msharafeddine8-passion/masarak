@@ -1,0 +1,46 @@
+name: Refresh opportunities
+
+# Every day: switch off expired scholarships/internships and add new ones
+# found online (scripts/refresh/refresh-opportunities.mjs). Runs here and not
+# as a Vercel cron because a web search pass takes minutes.
+#
+# Repository secrets (Settings > Secrets and variables > Actions):
+#   SUPABASE_URL               https://cxctwvqqnpvoebpelkle.supabase.co
+#   SUPABASE_SERVICE_ROLE_KEY  Supabase > Project Settings > API keys
+#   ANTHROPIC_API_KEY          console.anthropic.com (without it, only expiry runs)
+
+on:
+  schedule:
+    - cron: "15 3 * * *"   # 05:15 Beirut (winter), before students wake up
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report only, write nothing"
+        type: boolean
+        default: false
+
+concurrency:
+  group: refresh-opportunities
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: scripts/refresh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/refresh/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: node refresh-opportunities.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}

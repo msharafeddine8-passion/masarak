@@ -26,7 +26,7 @@ export default function FeedPage() {
       const [f, u, s] = await Promise.all([
         getFeed(),
         getUpcoming(),
-        supabase.from('scholarships').select('id, name, amount').order('id', { ascending: false }).limit(4),
+        supabase.from('scholarships').select('id, name, amount').eq('active', true).order('id', { ascending: false }).limit(4),
       ]);
       setItems(f); setUpcoming(u); setSchols((s.data as Schol[]) || []); setLoading(false);
     });
