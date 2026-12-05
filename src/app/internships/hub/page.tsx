@@ -1,8 +1,17 @@
 "use client";
-import { useState, useMemo, useEffect } from "react";
+// Internships hub. The DB is the only source: a daily job (scripts/refresh)
+// switches off stale rows and adds verified new ones. Entry-level jobs (tag
+// '💼 وظيفة') live on /jobs, not here.
+import { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
+import { daysUntilDeadline, isOpenItem, isRolling } from "@/lib/deadline";
+import { formatNumber } from "@/lib/numbers";
+import {
+  APPLIED_KEY, TRACKER_KEY, isJobRow, isSchoolFriendly, matchesRegion, realUrl, regionAr,
+  REGION_FILTERS, verifiedLabelAr, type RegionFilter,
+} from "@/lib/opportunities";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 type Internship = {
@@ -12,7 +21,7 @@ type Internship = {
   companyEmoji: string;
   sector: string;
   region: string;
-  type: "مدفوع" | "غير مدفوع" | "تطوعي";
+  type: string;
   duration: string;
   stipend: string;
   deadline: string;
@@ -24,118 +33,18 @@ type Internship = {
   tagColor: string;
   featured: boolean;
   remote: boolean;
+  url: string | null;
+  open: boolean;
+  school: boolean;
+  verified: string | null;
+  raw: Record<string, unknown>;
 };
 
-// ─── Data ─────────────────────────────────────────────────────────────────────
-const STATIC_INTERNSHIPS: Internship[] = [
-  {
-    id:1, title:"مطور تطبيقات Full Stack", company:"Exotel Lebanon", companyEmoji:"💻",
-    sector:"تكنولوجيا", region:"بيروت", type:"مدفوع", duration:"3 أشهر صيف 2026",
-    stipend:"600–900$ / شهر", deadline:"30 مايو 2026",
-    skills:["React","Node.js","PostgreSQL","Git"],
-    desc:"انضم لفريق التطوير لبناء تطبيقات ويب متكاملة. تجربة حقيقية مع عملاء دوليين.",
-    requirements:["طالب هندسة حاسوب أو CS سنة 2+","معرفة بـ React أو Vue","مشاريع على GitHub"],
-    benefits:["راتب مجزٍ","شهادة خبرة","فرصة توظيف","مرشد متخصص"],
-    tag:"🔥 مطلوب الآن", tagColor:"bg-red-100 text-red-700", featured:true, remote:false,
-  },
-  {
-    id:2, title:"محلل بيانات تسويقية", company:"Beirut Digital District", companyEmoji:"📊",
-    sector:"تسويق رقمي", region:"بيروت", type:"مدفوع", duration:"2-3 أشهر",
-    stipend:"400–600$ / شهر", deadline:"15 مايو 2026",
-    skills:["Google Analytics","Excel","SQL","Python أساسي"],
-    desc:"تحليل بيانات الحملات الرقمية لعملاء الشركة. تقارير أسبوعية وتوصيات تحسين.",
-    requirements:["طالب تسويق أو بيانات","Excel احترافي","مهارات تحليلية"],
-    benefits:["خبرة في بيئة ناشئة","شبكة علاقات في BDD","توصية مهنية"],
-    tag:"✨ متميز", tagColor:"bg-purple-100 text-purple-700", featured:true, remote:false,
-  },
-  {
-    id:3, title:"مساعد محاسب مالي", company:"Deloitte Lebanon", companyEmoji:"🏦",
-    sector:"محاسبة ومالية", region:"بيروت", type:"مدفوع", duration:"3 أشهر",
-    stipend:"700–1000$ / شهر", deadline:"1 يونيو 2026",
-    skills:["Excel","QuickBooks","محاسبة مالية","IFRS أساسيات"],
-    desc:"تدريب في أحد أكبر شركات المراجعة في العالم. خبرة تحت إشراف مراجعين قانونيين.",
-    requirements:["محاسبة أو مالية سنة 3+","GPA 80%+","إنجليزي مستوى B2"],
-    benefits:["شهادة Deloitte","فرصة توظيف كبيرة","تدريب Big 4","مرجع مهني قوي"],
-    tag:"⭐ Big 4", tagColor:"bg-blue-100 text-blue-700", featured:true, remote:false,
-  },
-  {
-    id:4, title:"صحفي / منتج محتوى رقمي", company:"Annahar Digital", companyEmoji:"📰",
-    sector:"إعلام وصحافة", region:"بيروت", type:"مدفوع", duration:"2 أشهر صيف",
-    stipend:"300–500$ / شهر", deadline:"20 مايو 2026",
-    skills:["كتابة عربية محترفة","تصوير","Adobe Premiere","Social Media"],
-    desc:"إنتاج محتوى رقمي لمنصات النهار الرقمية. مقالات، فيديوهات قصيرة، وتغطيات.",
-    requirements:["إعلام أو صحافة أو كتابة","عينات كتابة","حماس للإعلام الرقمي"],
-    benefits:["نشر تحت اسمك","خبرة في مؤسسة إعلامية كبرى","شبكة صحفية"],
-    tag:"✍️ إعلام", tagColor:"bg-amber-100 text-amber-700", featured:false, remote:false,
-  },
-  {
-    id:5, title:"مهندس ميداني مدني", company:"Khatib & Alami", companyEmoji:"🏗️",
-    sector:"هندسة مدنية", region:"المتن", type:"مدفوع", duration:"3 أشهر",
-    stipend:"500–700$ / شهر", deadline:"10 يونيو 2026",
-    skills:["AutoCAD","متابعة تنفيذ","قراءة مخططات","Excel"],
-    desc:"تدريب ميداني على مشروع إنشائي حقيقي. مراقبة جودة، متابعة مقاولين، تقارير يومية.",
-    requirements:["هندسة مدنية سنة 3+","رخصة قيادة","استعداد للعمل الميداني"],
-    benefits:["خبرة مشروع حقيقي","شهادة مكتب هندسي مرموق","مرشد مهندس أول"],
-    tag:"🏗️ ميداني", tagColor:"bg-green-100 text-green-700", featured:false, remote:false,
-  },
-  {
-    id:6, title:"مدرّب / مرشد يوث", company:"منظمة Beyond — لبنان", companyEmoji:"🌍",
-    sector:"عمل اجتماعي", region:"بيروت والجبل", type:"تطوعي", duration:"6 أشهر",
-    stipend:"تطوعي + بدل نقل", deadline:"1 مايو 2026",
-    skills:["تواصل مع الشباب","تصميم برامج","تربية","عمل جماعي"],
-    desc:"إرشاد وتدريب طلاب ثانوي في المناطق المهمّشة. برامج مهارات حياتية وتوجيه مهني.",
-    requirements:["شغف بالعمل الاجتماعي","تربية أو علم نفس أو مجال ذات صلة","تنقل مستقل"],
-    benefits:["شهادة منظمة دولية","خبرة NGO","شبكة UN/NGO","تأثير حقيقي"],
-    tag:"💚 NGO", tagColor:"bg-teal-100 text-teal-700", featured:false, remote:false,
-  },
-  {
-    id:7, title:"مصمم UX/UI", company:"Tamatem Games", companyEmoji:"🎮",
-    sector:"تصميم تكنولوجيا", region:"عن بعد", type:"مدفوع", duration:"3 أشهر",
-    stipend:"500–800$ / شهر", deadline:"25 مايو 2026",
-    skills:["Figma","Prototyping","User Research","UI Design"],
-    desc:"تصميم تجربة المستخدم لألعاب موبايل مشهورة في الوطن العربي. فريق شاب وبيئة إبداعية.",
-    requirements:["Portfolio تصاميم","Figma احترافي","فضول واهتمام بالألعاب"],
-    benefits:["شهادة شركة ألعاب عالمية","راتب مجزٍ","عمل عن بعد","مشاريع حقيقية"],
-    tag:"🎮 ريموت", tagColor:"bg-indigo-100 text-indigo-700", featured:true, remote:true,
-  },
-  {
-    id:8, title:"ممرض متدرب — طوارئ", company:"مستشفى الجامعة الأمريكية AUH", companyEmoji:"🏥",
-    sector:"صحة وطب", region:"بيروت", type:"غير مدفوع", duration:"شهر (إلزامي جامعي)",
-    stipend:"تدريب جامعي إلزامي", deadline:"1 أكتوبر 2026",
-    skills:["رعاية مرضى","إسعافات أولية","تواصل طاقم طبي","ACLS أساسيات"],
-    desc:"تدريب سريري في أحد أفضل مستشفيات المنطقة. خبرة في قسم الطوارئ والعناية.",
-    requirements:["طالب تمريض سنة 3+","توصية أكاديمية","خلو من السوابق"],
-    benefits:["توصية AUH","خبرة مستشفى مرموق","تدريب سريري متقدم"],
-    tag:"🏥 طبي", tagColor:"bg-rose-100 text-rose-700", featured:false, remote:false,
-  },
-  {
-    id:9, title:"باحث مساعد — علوم بيئية", company:"AUB AREC", companyEmoji:"🌿",
-    sector:"بيئة وعلوم", region:"بيروت", type:"مدفوع", duration:"صيف 2026",
-    stipend:"400–600$ / شهر", deadline:"15 يونيو 2026",
-    skills:["GIS","بحث علمي","Excel/R","كتابة تقارير"],
-    desc:"مشاركة في أبحاث الزراعة والبيئة في مركز AUB للموارد الطبيعية.",
-    requirements:["علوم بيئية أو زراعة أو بيولوجيا","GPA 78%+","شغف بالبحث"],
-    benefits:["نشر علمي محتمل","خبرة مختبر جامعي","مرجع AUB"],
-    tag:"🔬 بحثي", tagColor:"bg-emerald-100 text-emerald-700", featured:false, remote:false,
-  },
-  {
-    id:10, title:"محامي متدرب", company:"Badri & Salim El-Meouchi Law Firm", companyEmoji:"⚖️",
-    sector:"قانون", region:"بيروت", type:"مدفوع", duration:"3 أشهر صيف",
-    stipend:"300–500$ / شهر", deadline:"1 مايو 2026",
-    skills:["بحث قانوني","كتابة مذكرات","القانون اللبناني","محاضر اجتماعات"],
-    desc:"تدريب في مكتب محاماة دولي متخصص بالقانون التجاري والتحكيم الدولي.",
-    requirements:["حقوق سنة 3+","فرنسي/إنجليزي ممتاز","اهتمام بالقانون التجاري"],
-    benefits:["خبرة في قضايا دولية","شبكة علاقات قانونية","توصية من محامي أول"],
-    tag:"⚖️ قانون", tagColor:"bg-bg-soft text-ink-muted", featured:false, remote:false,
-  },
-];
+type AppliedEntry = { id: number; title: string; company: string; deadline: string; at: string };
 
-const SECTORS_FALLBACK = ["الكل", ...Array.from(new Set(STATIC_INTERNSHIPS.map(i => i.sector)))];
-
-// Map a Supabase row to the Internship type (column names use snake_case).
 function mapRow(row: Record<string, unknown>): Internship {
-  const arr = (v: unknown): string[] => Array.isArray(v) ? v as string[]
-    : typeof v === 'string' ? (() => { try { return JSON.parse(v); } catch { return [v]; } })()
+  const arr = (v: unknown): string[] => Array.isArray(v) ? (v as unknown[]).map(String)
+    : typeof v === 'string' && v ? (() => { try { const p = JSON.parse(v); return Array.isArray(p) ? p.map(String) : [v]; } catch { return [v]; } })()
     : [];
   return {
     id: Number(row.id),
@@ -144,7 +53,7 @@ function mapRow(row: Record<string, unknown>): Internship {
     companyEmoji: String(row.company_emoji || "💼"),
     sector: String(row.sector || ""),
     region: String(row.region || ""),
-    type: (row.type as Internship['type']) || "مدفوع",
+    type: String(row.type || ""),
     duration: String(row.duration || ""),
     stipend: String(row.stipend || ""),
     deadline: String(row.deadline || ""),
@@ -156,19 +65,15 @@ function mapRow(row: Record<string, unknown>): Internship {
     tagColor: String(row.tag_color || "bg-blue-100 text-blue-700"),
     featured: Boolean(row.featured),
     remote: Boolean(row.remote),
+    url: realUrl(row.url),
+    open: isOpenItem({ active: row.active as boolean | null, deadline: row.deadline as string | null }),
+    school: isSchoolFriendly(row),
+    verified: verifiedLabelAr(row),
+    raw: row,
   };
 }
-const TYPES = ["الكل", "مدفوع", "غير مدفوع", "تطوعي"] as const;
 
-// ─── Company Pages Data ────────────────────────────────────────────────────────
-const COMPANIES = [
-  { name:"Exotel Lebanon", emoji:"💻", sector:"تكنولوجيا", size:"50-200 موظف", desc:"شركة تقنية متخصصة في حلول الاتصالات السحابية للشرق الأوسط.", internships:3 },
-  { name:"Deloitte Lebanon", emoji:"🏦", sector:"محاسبة", size:"+500 موظف", desc:"مكتب Big 4 الرائد في لبنان للمراجعة والاستشارات المالية.", internships:5 },
-  { name:"Beirut Digital District", emoji:"🏢", sector:"ريادة أعمال", size:"حاضنة 100+ شركة", desc:"أكبر تجمع للشركات الرقمية والناشئة في لبنان والمنطقة العربية.", internships:8 },
-  { name:"AUH — مستشفى الجامعة الأمريكية", emoji:"🏥", sector:"طب وصحة", size:"+1000 موظف", desc:"أرقى مستشفى في لبنان والمنطقة، مركز تدريب طبي عالمي.", internships:12 },
-  { name:"Annahar Media", emoji:"📰", sector:"إعلام", size:"200+ موظف", desc:"أقدم وأشهر الصحف اللبنانية، رائدة في التحول الرقمي الإعلامي.", internships:4 },
-  { name:"Khatib & Alami", emoji:"🏗️", sector:"هندسة", size:"+1000 موظف", desc:"أكبر مكتب هندسي في الشرق الأوسط وشمال أفريقيا.", internships:6 },
-];
+const TYPES = ["الكل", "مدفوع", "غير مدفوع", "تطوعي"] as const;
 
 // ─── AI CV Tips ────────────────────────────────────────────────────────────────
 const CV_TIPS = [
@@ -179,64 +84,166 @@ const CV_TIPS = [
   { icon:"📏", titleKey:"intern.tip5.title", tipKey:"intern.tip5.body" },
 ];
 
+function readApplied(): AppliedEntry[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(APPLIED_KEY) || "[]");
+    return Array.isArray(v) ? v.filter(x => x && typeof x.id === "number") : [];
+  } catch { return []; }
+}
+
+/** Mirror into the application tracker (/tools/application-tracker) so it shows there too. */
+function syncTracker(entry: AppliedEntry, add: boolean) {
+  try {
+    const list = JSON.parse(localStorage.getItem(TRACKER_KEY) || "[]");
+    const apps = Array.isArray(list) ? list : [];
+    const id = `internship-${entry.id}`;
+    const rest = apps.filter((a: { id?: string }) => a?.id !== id);
+    const next = add
+      ? [{ id, type: "internship", institution: entry.company, program: entry.title, deadline: entry.deadline, status: "submitted", createdAt: entry.at }, ...rest]
+      : rest;
+    localStorage.setItem(TRACKER_KEY, JSON.stringify(next));
+  } catch { /* storage full / blocked: the local applied list still works */ }
+}
+
+function DeadlineLine({ i }: { i: Internship }) {
+  const { t, locale } = useI18n();
+  if (!i.open) return <span className="font-semibold text-ink-subtle">⏹ {t('opp.closed')}{i.deadline ? ` · ${i.deadline}` : ""}</span>;
+  if (isRolling(i.deadline)) return <span className="font-semibold text-emerald-700">♾️ {t('opp.rolling')}</span>;
+  const days = daysUntilDeadline(i.deadline);
+  const urgent = days !== null && days <= 7;
+  return (
+    <span className={`font-semibold ${urgent ? "text-red-600" : "text-ink-muted"}`}>
+      ⏰ {t('intern.deadline.label')}: {i.deadline}
+      {days !== null && (days === 0 ? ` · ${t('sch.deadline.today')}` : urgent ? ` · ${formatNumber(days, locale)} ${t('sch.deadline.days_left')}` : "")}
+    </span>
+  );
+}
+
 export default function InternshipHubPage() {
-  const { t, dir } = useI18n();
+  const { t, dir, locale } = useI18n();
   const [activeTab, setActiveTab] = useState<"browse"|"companies"|"tips">("browse");
   const [search, setSearch] = useState("");
   const [filterSector, setFilterSector] = useState("الكل");
-  const [filterType, setFilterType] = useState<"الكل"|"مدفوع"|"غير مدفوع"|"تطوعي">("الكل");
-  const [filterRemote, setFilterRemote] = useState(false);
+  const [filterType, setFilterType] = useState<(typeof TYPES)[number]>("الكل");
+  const [filterRegion, setFilterRegion] = useState<RegionFilter>("الكل");
+  const [filterSchool, setFilterSchool] = useState(false);
+  const [showClosed, setShowClosed] = useState(false);
   const [expandedId, setExpandedId] = useState<number|null>(null);
-  const [appliedIds, setAppliedIds] = useState<number[]>([]);
-  const [applyModal, setApplyModal] = useState<Internship | null>(null);
-  const [internships, setInternships] = useState<Internship[]>(STATIC_INTERNSHIPS);
+  const [applied, setApplied] = useState<AppliedEntry[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [internships, setInternships] = useState<Internship[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
-  // Load from Supabase; keep static data as fallback
   useEffect(() => {
     supabase
       .from("internships")
       .select("*")
-      .eq("active", true)
       .order("id", { ascending: true })
-      .then(({ data }) => {
-        if (data && data.length > 0) {
-          // Merge static + DB rows, deduped by id (DB wins)
-          const dbRows = data.map(mapRow);
-          const dbIds = new Set(dbRows.map(r => r.id));
-          const merged = [...STATIC_INTERNSHIPS.filter(s => !dbIds.has(s.id)), ...dbRows];
-          setInternships(merged);
-        }
+      .then(({ data, error }) => {
+        if (error) setLoadError(true);
+        const rows = (data || []) as Record<string, unknown>[];
+        setInternships(rows.filter(r => !isJobRow(r)).map(mapRow));
+        setLoading(false);
       });
   }, []);
 
+  // «قدّمت»: localStorage always; saved_items too when signed in (item_data.applied).
+  useEffect(() => {
+    const local = readApplied();
+    setApplied(local);
+    supabase.auth.getUser().then(async ({ data }) => {
+      if (!data.user) return;
+      setUserId(data.user.id);
+      const { data: rows, error } = await supabase
+        .from("saved_items")
+        .select("item_id, item_data, created_at")
+        .eq("user_id", data.user.id)
+        .eq("item_type", "internship");
+      if (error || !rows) return;
+      const remote: AppliedEntry[] = rows
+        .filter(r => (r.item_data as Record<string, unknown> | null)?.applied === true)
+        .map(r => {
+          const d = (r.item_data || {}) as Record<string, unknown>;
+          return { id: Number(r.item_id), title: String(d.title || ""), company: String(d.company || ""), deadline: String(d.deadline || ""), at: String(d.applied_at || r.created_at || "") };
+        });
+      if (!remote.length) return;
+      const merged = [...local];
+      for (const r of remote) if (!merged.some(m => m.id === r.id)) merged.push(r);
+      setApplied(merged);
+      try { localStorage.setItem(APPLIED_KEY, JSON.stringify(merged)); } catch {}
+    });
+  }, []);
+
+  const toggleApplied = useCallback(async (i: Internship) => {
+    const exists = applied.some(a => a.id === i.id);
+    const entry: AppliedEntry = { id: i.id, title: i.title, company: i.company, deadline: i.deadline, at: new Date().toISOString() };
+    const next = exists ? applied.filter(a => a.id !== i.id) : [entry, ...applied];
+    setApplied(next);
+    try { localStorage.setItem(APPLIED_KEY, JSON.stringify(next)); } catch {}
+    syncTracker(entry, !exists);
+    if (!userId) return;
+    // saved_items has UNIQUE(user_id,item_type,item_id). If the student had already
+    // saved this internship, only flip the flag; otherwise the row exists just for
+    // «قدّمت» and is removed again on un-mark.
+    const match = () => supabase.from("saved_items").select("id, item_data")
+      .eq("user_id", userId).eq("item_type", "internship").eq("item_id", String(i.id)).maybeSingle();
+    const { data: row } = await match();
+    const prev = (row?.item_data || {}) as Record<string, unknown>;
+    if (exists) {
+      if (!row) return;
+      if (prev.saved_before === true) {
+        const { applied: _a, applied_at: _b, saved_before: _c, ...rest } = prev;
+        await supabase.from("saved_items").update({ item_data: rest }).eq("id", row.id);
+      } else {
+        await supabase.from("saved_items").delete().eq("id", row.id);
+      }
+    } else {
+      const item_data = { ...prev, title: i.title, company: i.company, deadline: i.deadline, url: i.url,
+        applied: true, applied_at: entry.at, saved_before: Boolean(row) };
+      if (row) await supabase.from("saved_items").update({ item_data }).eq("id", row.id);
+      else await supabase.from("saved_items").insert({ user_id: userId, item_type: "internship", item_id: String(i.id), item_data });
+    }
+  }, [applied, userId]);
+
+  const openList = useMemo(() => internships.filter(i => i.open), [internships]);
+  const pool = showClosed ? internships : openList;
+
   const sectors = useMemo(
-    () => ["الكل", ...Array.from(new Set(internships.map(i => i.sector)))],
-    [internships]
+    () => ["الكل", ...Array.from(new Set(pool.map(i => i.sector).filter(Boolean)))],
+    [pool]
   );
 
   const filtered = useMemo(() => {
-    return internships.filter(i => {
-      const matchSearch = !search || i.title.includes(search) || i.company.includes(search) || i.sector.includes(search);
+    const q = search.trim();
+    return pool.filter(i => {
+      const matchSearch = !q || i.title.includes(q) || i.company.includes(q) || i.sector.includes(q);
       const matchSector = filterSector === "الكل" || i.sector === filterSector;
       const matchType = filterType === "الكل" || i.type === filterType;
-      const matchRemote = !filterRemote || i.remote;
-      return matchSearch && matchSector && matchType && matchRemote;
+      const matchRegion = matchesRegion(i.raw, filterRegion);
+      const matchSchool = !filterSchool || i.school;
+      return matchSearch && matchSector && matchType && matchRegion && matchSchool;
+    }).sort((a, b) => {
+      if (a.open !== b.open) return a.open ? -1 : 1;
+      return (daysUntilDeadline(a.deadline) ?? 9999) - (daysUntilDeadline(b.deadline) ?? 9999);
     });
-  }, [internships, search, filterSector, filterType, filterRemote]);
+  }, [pool, search, filterSector, filterType, filterRegion, filterSchool]);
 
-  const featuredInternships = internships.filter(i => i.featured);
+  const featuredInternships = openList.filter(i => i.featured);
 
-  function handleApply(internship: Internship) {
-    const isApplied = appliedIds.includes(internship.id);
-    if (isApplied) {
-      // Un-mark: just toggle off, no modal
-      setAppliedIds(prev => prev.filter(x => x !== internship.id));
-    } else {
-      // First apply: add to list AND show confirmation modal
-      setAppliedIds(prev => [...prev, internship.id]);
-      setApplyModal(internship);
+  // Organisations with open opportunities, straight from the data (no made-up profiles).
+  const orgs = useMemo(() => {
+    const m = new Map<string, { name: string; emoji: string; sectors: Set<string>; count: number }>();
+    for (const i of openList) {
+      const o = m.get(i.company) || { name: i.company, emoji: i.companyEmoji, sectors: new Set<string>(), count: 0 };
+      o.count += 1;
+      if (i.sector) o.sectors.add(i.sector);
+      m.set(i.company, o);
     }
-  }
+    return Array.from(m.values()).sort((a, b) => b.count - a.count);
+  }, [openList]);
+
+  const appliedIds = applied.map(a => a.id);
 
   return (
     <div dir={dir} className="min-h-screen bg-bg">
@@ -251,27 +258,27 @@ export default function InternshipHubPage() {
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div>
               <div className="inline-flex items-center gap-2 bg-surface/20 rounded-full px-3 py-1 text-sm font-bold mb-4">
-                {t('ins.badge')}
+                💼 {t('opp.ins.badge')}
               </div>
               <h1 className="text-3xl md:text-4xl font-extrabold mb-3">{t('ins.hero.title')}</h1>
               <p className="text-purple-100 text-lg max-w-xl">
-                {internships.length} {t('ins.hero.subtitle')}
+                {loading ? t('opp.loading') : <><strong>{formatNumber(openList.length, locale)}</strong> {t('opp.ins.open_now')}</>}
               </p>
             </div>
             <div className="text-6xl opacity-80">🚀</div>
           </div>
 
-          {/* Stats */}
+          {/* Stats (open items only) */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
             {[
-              { n: internships.filter(i=>i.type==="مدفوع").length, label: t('ins.stat.paid'),      emoji:"💰" },
-              { n: internships.filter(i=>i.featured).length,        label: t('ins.stat.featured'),  emoji:"⭐" },
-              { n: internships.filter(i=>i.remote).length,          label: t('ins.stat.remote'),    emoji:"🌐" },
-              { n: COMPANIES.length,                                label: t('ins.stat.companies'), emoji:"🏢" },
+              { n: openList.filter(i=>i.type==="مدفوع").length, label: t('ins.stat.paid'),   emoji:"💰" },
+              { n: openList.filter(i=>i.school).length,         label: t('opp.ins.stat.school'), emoji:"🎒" },
+              { n: openList.filter(i=>i.remote).length,         label: t('ins.stat.remote'), emoji:"🌐" },
+              { n: orgs.length,                                 label: t('opp.ins.stat.orgs'), emoji:"🏢" },
             ].map(s => (
               <div key={s.label} className="bg-surface/15 rounded-2xl p-4 text-center">
                 <div className="text-2xl mb-1">{s.emoji}</div>
-                <div className="text-2xl font-extrabold">{s.n}</div>
+                <div className="text-2xl font-extrabold">{formatNumber(s.n, locale)}</div>
                 <div className="text-xs text-purple-200">{s.label}</div>
               </div>
             ))}
@@ -282,7 +289,7 @@ export default function InternshipHubPage() {
         <div className="flex gap-1 bg-surface rounded-2xl p-1.5 shadow-sm border border-line mb-6">
           {([
             ["browse",    t('ins.tab.browse')],
-            ["companies", t('ins.tab.companies')],
+            ["companies", t('opp.ins.tab.orgs')],
             ["tips",      t('ins.tab.tips')],
           ] as const).map(([tab, label]) => (
             <button key={tab} onClick={() => setActiveTab(tab)}
@@ -295,7 +302,7 @@ export default function InternshipHubPage() {
         {/* ── Browse Tab ── */}
         {activeTab === "browse" && (
           <div>
-            {/* Featured */}
+            {/* Featured (open only) */}
             {featuredInternships.length > 0 && (
               <div className="mb-6">
                 <h2 className="text-lg font-extrabold text-ink mb-3">{t('ins.featured.title')}</h2>
@@ -308,11 +315,11 @@ export default function InternshipHubPage() {
                           <h3 className="font-bold text-ink text-sm">{i.title}</h3>
                           <p className="text-xs text-purple-600 font-semibold">{i.company}</p>
                         </div>
-                        <span className={`mr-auto text-xs font-bold px-2 py-1 rounded-full ${i.tagColor}`}>{i.tag}</span>
+                        {i.tag && <span className={`mr-auto text-xs font-bold px-2 py-1 rounded-full ${i.tagColor}`}>{i.tag}</span>}
                       </div>
                       <div className="flex items-center justify-between text-xs text-ink-subtle mb-3">
                         <span>💰 {i.stipend}</span>
-                        <span>📍 {i.remote ? t('ins.remote.label') : i.region}</span>
+                        <span>📍 {i.remote ? t('ins.remote.label') : regionAr(i.region)}</span>
                         <span>⏱️ {i.duration}</span>
                       </div>
                       <button onClick={() => setExpandedId(expandedId === i.id ? null : i.id)}
@@ -327,16 +334,30 @@ export default function InternshipHubPage() {
 
             {/* Filters */}
             <div className="bg-surface rounded-2xl p-4 shadow-sm border border-line mb-5">
-              <div className="flex flex-wrap gap-3 mb-3">
+              <div className="flex flex-wrap gap-3 mb-3 items-center">
                 <div className="flex-1 min-w-48">
                   <input value={search} onChange={e => setSearch(e.target.value)}
                     placeholder={t('ins.filter.search')}
                     className="w-full border border-line rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-400" />
                 </div>
+                <button onClick={() => setFilterSchool(v => !v)} title={t('opp.ins.school.hint')}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${filterSchool ? "bg-amber-500 text-white border-amber-500" : "bg-amber-50 border-amber-200 text-amber-800 hover:border-amber-400"}`}>
+                  🎒 {t('opp.ins.school')}
+                </button>
                 <label className="flex items-center gap-2 text-sm font-semibold text-ink-muted cursor-pointer">
-                  <input type="checkbox" checked={filterRemote} onChange={e => setFilterRemote(e.target.checked)} className="rounded" />
-                  {t('ins.filter.remote')}
+                  <input type="checkbox" checked={showClosed} onChange={e => setShowClosed(e.target.checked)} className="rounded" />
+                  {t('opp.show_closed')}
                 </label>
+              </div>
+              {filterSchool && <p className="text-xs text-amber-800 mb-3">{t('opp.ins.school.hint')}</p>}
+              <div className="flex flex-wrap gap-1.5 mb-2 items-center">
+                <span className="text-xs font-bold text-ink-subtle ml-1">{t('opp.region.label')}:</span>
+                {REGION_FILTERS.map(r => (
+                  <button key={r} onClick={() => setFilterRegion(r)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${filterRegion === r ? "bg-emerald-600 text-white border-emerald-600" : "bg-bg-soft border-line text-ink-muted hover:border-emerald-300"}`}>
+                    {r === "الكل" ? t('ins.type.all') : r}
+                  </button>
+                ))}
               </div>
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {TYPES.map(ty => (
@@ -356,7 +377,10 @@ export default function InternshipHubPage() {
               </div>
             </div>
 
-            <p className="text-sm text-ink-subtle mb-4"><strong>{filtered.length}</strong> {t('intern.results.count' as TranslationKey)}</p>
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
+              <p className="text-sm text-ink-subtle"><strong>{formatNumber(filtered.length, locale)}</strong> {t('intern.results.count')}</p>
+              <Link href="/jobs" className="text-xs font-bold text-purple-700 hover:underline">💼 {t('opp.jobs.link')} ←</Link>
+            </div>
 
             {/* Internship Cards */}
             <div className="space-y-4">
@@ -365,7 +389,7 @@ export default function InternshipHubPage() {
                 const isApplied = appliedIds.includes(i.id);
                 return (
                   <div key={i.id}
-                    className={`bg-surface rounded-2xl border shadow-sm hover:shadow-md transition-all overflow-hidden ${isExp ? "border-purple-400 ring-2 ring-purple-100" : "border-line"}`}>
+                    className={`bg-surface rounded-2xl border shadow-sm hover:shadow-md transition-all overflow-hidden ${isExp ? "border-purple-400 ring-2 ring-purple-100" : "border-line"} ${i.open ? "" : "opacity-75"}`}>
                     <div className="p-5">
                       <div className="flex items-start gap-4 flex-wrap">
                         <div className="text-4xl">{i.companyEmoji}</div>
@@ -373,17 +397,18 @@ export default function InternshipHubPage() {
                           <div className="flex items-start justify-between flex-wrap gap-2">
                             <div>
                               <div className="flex items-center gap-2 flex-wrap mb-1">
-                                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${i.tagColor}`}>{i.tag}</span>
-                                {i.remote && <span className="text-xs font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">🌐 {t('intern.remote.badge' as TranslationKey)}</span>}
-                                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${i.type === "مدفوع" ? "bg-green-100 text-green-700" : i.type === "تطوعي" ? "bg-teal-100 text-teal-700" : "bg-bg-soft text-ink-muted"}`}>{i.type}</span>
+                                {i.tag && <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${i.tagColor}`}>{i.tag}</span>}
+                                {i.remote && <span className="text-xs font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">🌐 {t('intern.remote.badge')}</span>}
+                                {i.type && <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${i.type === "مدفوع" ? "bg-green-100 text-green-700" : i.type === "تطوعي" ? "bg-teal-100 text-teal-700" : "bg-bg-soft text-ink-muted"}`}>{i.type}</span>}
+                                {i.school && <span className="text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">🎒 {t('opp.ins.school')}</span>}
                               </div>
                               <h3 className="font-extrabold text-ink text-base">{i.title}</h3>
                               <p className="text-sm text-purple-700 font-semibold">{i.company}</p>
                             </div>
                             <div className="text-left text-xs text-ink-subtle space-y-1">
-                              <div>💰 {i.stipend}</div>
-                              <div>📍 {i.region}</div>
-                              <div>⏱️ {i.duration}</div>
+                              {i.stipend && <div>💰 {i.stipend}</div>}
+                              <div>📍 {i.remote ? t('ins.remote.label') : regionAr(i.region)}</div>
+                              {i.duration && <div>⏱️ {i.duration}</div>}
                             </div>
                           </div>
 
@@ -395,8 +420,9 @@ export default function InternshipHubPage() {
                             ))}
                           </div>
 
-                          <div className="flex items-center gap-3 mt-3 text-xs text-ink-subtle">
-                            <span className="font-semibold text-red-500">⏰ {t('intern.deadline.label' as TranslationKey)}: {i.deadline}</span>
+                          <div className="flex items-center gap-3 mt-3 text-xs flex-wrap">
+                            <DeadlineLine i={i} />
+                            {i.verified && <span className="text-emerald-600 font-semibold">✅ {i.verified}</span>}
                           </div>
                         </div>
                       </div>
@@ -404,18 +430,35 @@ export default function InternshipHubPage() {
                       <div className="flex gap-2 mt-4 flex-wrap">
                         <button onClick={() => setExpandedId(isExp ? null : i.id)}
                           className="flex-1 text-xs font-bold py-2 rounded-xl bg-bg-soft text-ink-muted hover:bg-purple-50 hover:text-purple-700 transition-colors">
-                          {isExp ? "▲ " + t('intern.card.hide' as TranslationKey) : "▼ " + t('intern.card.details' as TranslationKey)}
+                          {isExp ? "▲ " + t('intern.card.hide') : "▼ " + t('intern.card.details')}
                         </button>
-                        <button onClick={() => handleApply(i)}
-                          className={`flex-1 text-xs font-bold py-2 rounded-xl transition-colors ${isApplied ? "bg-green-600 text-white" : "bg-purple-600 text-white hover:bg-purple-700"}`}>
-                          {isApplied ? "✓ " + t('intern.card.applied' as TranslationKey) : t('intern.card.apply' as TranslationKey) + " ←"}
-                        </button>
+                        {i.open && (i.url ? (
+                          <a href={i.url} target="_blank" rel="noopener noreferrer"
+                            className="flex-1 text-center text-xs font-bold py-2 rounded-xl bg-purple-600 text-white hover:bg-purple-700 transition-colors">
+                            {t('opp.ins.apply_official')}
+                          </a>
+                        ) : (
+                          <span className="flex-1 text-center text-xs font-semibold py-2 rounded-xl bg-bg-soft text-ink-subtle select-none">
+                            {t('opp.no_link')}
+                          </span>
+                        ))}
+                        {!i.open && (
+                          <span className="flex-1 text-center text-xs font-semibold py-2 rounded-xl bg-bg-soft text-ink-subtle select-none">
+                            {t('opp.closed')}
+                          </span>
+                        )}
+                        {(i.open || isApplied) && (
+                          <button onClick={() => toggleApplied(i)} aria-pressed={isApplied}
+                            className={`flex-1 text-xs font-bold py-2 rounded-xl transition-colors border ${isApplied ? "bg-green-600 text-white border-green-600" : "bg-surface text-green-700 border-green-300 hover:bg-green-50"}`}>
+                            {isApplied ? "✓ " + t('opp.ins.applied') : t('opp.ins.mark_applied')}
+                          </button>
+                        )}
                       </div>
 
                       {isExp && (
                         <div className="mt-4 pt-4 border-t border-line grid md:grid-cols-2 gap-4">
                           <div>
-                            <p className="text-xs font-bold text-ink-muted mb-2">📋 {t('intern.detail.requirements' as TranslationKey)}</p>
+                            <p className="text-xs font-bold text-ink-muted mb-2">📋 {t('intern.detail.requirements')}</p>
                             <ul className="space-y-1.5">
                               {i.requirements.map(r => (
                                 <li key={r} className="flex items-start gap-2 text-xs text-ink-muted">
@@ -424,16 +467,18 @@ export default function InternshipHubPage() {
                               ))}
                             </ul>
                           </div>
-                          <div>
-                            <p className="text-xs font-bold text-ink-muted mb-2">🎁 {t('intern.detail.benefits' as TranslationKey)}</p>
-                            <ul className="space-y-1.5">
-                              {i.benefits.map(b => (
-                                <li key={b} className="flex items-start gap-2 text-xs text-ink-muted">
-                                  <span className="text-green-500 mt-0.5">✓</span>{b}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
+                          {i.benefits.length > 0 && (
+                            <div>
+                              <p className="text-xs font-bold text-ink-muted mb-2">🎁 {t('intern.detail.benefits')}</p>
+                              <ul className="space-y-1.5">
+                                {i.benefits.map(b => (
+                                  <li key={b} className="flex items-start gap-2 text-xs text-ink-muted">
+                                    <span className="text-green-500 mt-0.5">✓</span>{b}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -442,70 +487,80 @@ export default function InternshipHubPage() {
               })}
             </div>
 
-            {filtered.length === 0 && (
-              <div className="text-center py-16">
-                <div className="text-5xl mb-4">🔍</div>
-                <p className="text-ink-subtle">{t('intern.empty' as TranslationKey)}</p>
+            {!loading && filtered.length === 0 && (
+              <div className="text-center py-14 bg-surface rounded-2xl border border-line">
+                <div className="text-5xl mb-4">{loadError ? "⚠️" : "🔍"}</div>
+                <p className="font-bold text-ink mb-2">{loadError ? t('opp.load_error') : t('opp.ins.empty.title')}</p>
+                {!loadError && <p className="text-sm text-ink-subtle max-w-lg mx-auto mb-5 leading-relaxed">{t('opp.ins.empty.body')}</p>}
+                {!showClosed && (
+                  <button onClick={() => setShowClosed(true)} className="px-4 py-2 rounded-xl bg-bg-soft border border-line text-sm font-bold text-ink-muted hover:border-purple-400">
+                    {t('opp.show_closed')}
+                  </button>
+                )}
               </div>
             )}
+            {loading && <div className="text-center py-14 text-ink-muted">{t('opp.loading')}</div>}
 
-            {/* Saved Internships List */}
-            {appliedIds.length > 0 && (
+            {/* Applied list (persists on this device, and in the account when signed in) */}
+            {applied.length > 0 && (
               <div className="mt-8 bg-blue-50 border border-blue-200 rounded-2xl p-5">
-                <div className="flex items-start justify-between mb-1">
-                  <h3 className="font-bold text-ink">🔖 {t('intern.saved.title' as TranslationKey)} ({appliedIds.length})</h3>
-                </div>
+                <h3 className="font-bold text-ink mb-1">✅ {t('opp.ins.applied.title')} ({formatNumber(applied.length, locale)})</h3>
                 <p className="text-xs text-ink-subtle mb-3">
-                  {t('intern.saved.note' as TranslationKey)}
-                  <Link href="/tools/application-tracker" className="text-blue-600 font-semibold mr-1">{t('intern.saved.track' as TranslationKey)} ←</Link>
+                  {userId ? t('opp.ins.applied.note_account') : t('opp.ins.applied.note_device')}{" "}
+                  <Link href="/tools/application-tracker" className="text-blue-600 font-semibold">{t('intern.saved.track')} ←</Link>
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {internships.filter(i => appliedIds.includes(i.id)).map(i => (
-                    <div key={i.id} className="flex items-center gap-2 bg-surface rounded-xl px-3 py-2 border border-blue-200 text-sm">
-                      <span>{i.companyEmoji}</span>
-                      <span className="font-semibold text-ink-muted">{i.company}</span>
-                      <span className="text-xs text-ink-subtle">— {i.title}</span>
-                      <button onClick={() => setAppliedIds(prev => prev.filter(x => x !== i.id))} className="text-gray-300 hover:text-red-400 transition-colors text-xs mr-1">✕</button>
-                    </div>
-                  ))}
+                  {applied.map(a => {
+                    const i = internships.find(x => x.id === a.id);
+                    return (
+                      <div key={a.id} className="flex items-center gap-2 bg-surface rounded-xl px-3 py-2 border border-blue-200 text-sm">
+                        <span>{i?.companyEmoji || "💼"}</span>
+                        <span className="font-semibold text-ink-muted">{i?.company || a.company}</span>
+                        <span className="text-xs text-ink-subtle">— {i?.title || a.title}</span>
+                        {i && <button onClick={() => toggleApplied(i)} aria-label={t('opp.ins.unmark')} className="text-gray-300 hover:text-red-400 transition-colors text-xs mr-1">✕</button>}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
         )}
 
-        {/* ── Companies Tab ── */}
+        {/* ── Organisations Tab (from the data, open opportunities only) ── */}
         {activeTab === "companies" && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {COMPANIES.map(c => (
-              <div key={c.name} className="bg-surface rounded-2xl border border-line shadow-sm hover:shadow-md transition-all p-5">
-                <div className="text-4xl mb-3">{c.emoji}</div>
-                <h3 className="font-extrabold text-ink mb-1">{c.name}</h3>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-xs bg-blue-50 text-blue-600 font-bold px-2 py-0.5 rounded-full">{c.sector}</span>
-                  <span className="text-xs text-ink-subtle">{c.size}</span>
+          orgs.length === 0 ? (
+            <div className="text-center py-14 bg-surface rounded-2xl border border-line text-ink-muted">{loading ? t('opp.loading') : t('opp.ins.empty.title')}</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {orgs.map(c => (
+                <div key={c.name} className="bg-surface rounded-2xl border border-line shadow-sm hover:shadow-md transition-all p-5">
+                  <div className="text-4xl mb-3">{c.emoji}</div>
+                  <h3 className="font-extrabold text-ink mb-2">{c.name}</h3>
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
+                    {Array.from(c.sectors).map(s => <span key={s} className="text-xs bg-blue-50 text-blue-600 font-bold px-2 py-0.5 rounded-full">{s}</span>)}
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full">
+                      {formatNumber(c.count, locale)} {t('intern.company.available')}
+                    </span>
+                    <button onClick={() => { setActiveTab("browse"); setSearch(c.name); }}
+                      className="text-xs font-bold text-blue-600 hover:underline">
+                      {t('intern.company.view')} ←
+                    </button>
+                  </div>
                 </div>
-                <p className="text-sm text-ink-subtle leading-relaxed mb-3">{c.desc}</p>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full">
-                    {c.internships} {t('intern.company.available' as TranslationKey)}
-                  </span>
-                  <button onClick={() => { setActiveTab("browse"); setSearch(c.name.split(" ")[0]); }}
-                    className="text-xs font-bold text-blue-600 hover:underline">
-                    {t('intern.company.view' as TranslationKey)} ←
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )
         )}
 
         {/* ── Tips Tab ── */}
         {activeTab === "tips" && (
           <div className="space-y-5">
             <div className="bg-gradient-to-r from-purple-600 to-indigo-700 rounded-2xl p-6 text-white">
-              <h2 className="text-xl font-extrabold mb-2">💡 {t('intern.tips.title' as TranslationKey)}</h2>
-              <p className="text-purple-100">{t('intern.tips.subtitle' as TranslationKey)}</p>
+              <h2 className="text-xl font-extrabold mb-2">💡 {t('intern.tips.title')}</h2>
+              <p className="text-purple-100">{t('intern.tips.subtitle')}</p>
             </div>
 
             {CV_TIPS.map((tip, i) => (
@@ -521,14 +576,14 @@ export default function InternshipHubPage() {
             ))}
 
             <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-6">
-              <h3 className="font-extrabold text-ink mb-3">🛠️ {t('intern.tools.title' as TranslationKey)}</h3>
+              <h3 className="font-extrabold text-ink mb-3">🛠️ {t('intern.tools.title')}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Link href="/tools/cv-builder"
                   className="flex items-center gap-3 bg-surface rounded-xl p-4 border border-blue-200 hover:border-blue-400 hover:shadow-sm transition-all">
                   <span className="text-2xl">📄</span>
                   <div>
                     <div className="font-bold text-ink text-sm">CV Builder</div>
-                    <div className="text-xs text-ink-subtle">{t('intern.tool.cv.desc' as TranslationKey)}</div>
+                    <div className="text-xs text-ink-subtle">{t('intern.tool.cv.desc')}</div>
                   </div>
                   <span className="mr-auto text-blue-600">←</span>
                 </Link>
@@ -537,7 +592,7 @@ export default function InternshipHubPage() {
                   <span className="text-2xl">✉️</span>
                   <div>
                     <div className="font-bold text-ink text-sm">Cover Letter</div>
-                    <div className="text-xs text-ink-subtle">{t('intern.tool.cover.desc' as TranslationKey)}</div>
+                    <div className="text-xs text-ink-subtle">{t('intern.tool.cover.desc')}</div>
                   </div>
                   <span className="mr-auto text-blue-600">←</span>
                 </Link>
@@ -545,8 +600,8 @@ export default function InternshipHubPage() {
                   className="flex items-center gap-3 bg-surface rounded-xl p-4 border border-blue-200 hover:border-blue-400 hover:shadow-sm transition-all">
                   <span className="text-2xl">🎤</span>
                   <div>
-                    <div className="font-bold text-ink text-sm">{t('intern.tool.interview.title' as TranslationKey)}</div>
-                    <div className="text-xs text-ink-subtle">{t('intern.tool.interview.desc' as TranslationKey)}</div>
+                    <div className="font-bold text-ink text-sm">{t('intern.tool.interview.title')}</div>
+                    <div className="text-xs text-ink-subtle">{t('intern.tool.interview.desc')}</div>
                   </div>
                   <span className="mr-auto text-blue-600">←</span>
                 </Link>
@@ -555,7 +610,7 @@ export default function InternshipHubPage() {
                   <span className="text-2xl">📊</span>
                   <div>
                     <div className="font-bold text-ink text-sm">Skill Gap Analyzer</div>
-                    <div className="text-xs text-ink-subtle">{t('intern.tool.skillgap.desc' as TranslationKey)}</div>
+                    <div className="text-xs text-ink-subtle">{t('intern.tool.skillgap.desc')}</div>
                   </div>
                   <span className="mr-auto text-blue-600">←</span>
                 </Link>
@@ -566,85 +621,20 @@ export default function InternshipHubPage() {
 
         {/* CTA */}
         <div className="mt-10 bg-gradient-to-r from-purple-600 to-indigo-700 rounded-3xl p-8 text-white text-center">
-          <h2 className="text-2xl font-extrabold mb-3">🎯 {t('intern.cta.title' as TranslationKey)}</h2>
-          <p className="text-purple-100 mb-6">{t('intern.cta.subtitle' as TranslationKey)}</p>
+          <h2 className="text-2xl font-extrabold mb-3">🎯 {t('intern.cta.title')}</h2>
+          <p className="text-purple-100 mb-6">{t('intern.cta.subtitle')}</p>
           <div className="flex flex-wrap gap-3 justify-center">
             <Link href="/tools/cv-builder"
               className="bg-surface text-purple-700 font-bold px-6 py-3 rounded-xl hover:bg-purple-50 transition-colors">
-              📄 {t('intern.cta.cv' as TranslationKey)}
+              📄 {t('intern.cta.cv')}
             </Link>
             <Link href="/scholarships"
               className="bg-surface/20 text-white font-bold px-6 py-3 rounded-xl hover:bg-surface/30 transition-colors border border-white/30">
-              🏆 {t('intern.cta.scholarships' as TranslationKey)}
+              🏆 {t('intern.cta.scholarships')}
             </Link>
           </div>
         </div>
       </main>
-
-      {/* ── Apply Confirmation Modal ─────────────────────────────────────── */}
-      {applyModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
-          onClick={() => setApplyModal(null)}
-        >
-          <div
-            className="bg-surface rounded-3xl shadow-2xl w-full max-w-md p-6 animate-in slide-in-from-bottom-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="text-center mb-5">
-              <div className="text-5xl mb-3">{applyModal.companyEmoji}</div>
-              <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-sm font-bold px-3 py-1.5 rounded-full mb-3">
-                ✅ {t('intern.modal.badge' as TranslationKey)}
-              </div>
-              <h3 className="text-lg font-extrabold text-ink">{applyModal.title}</h3>
-              <p className="text-sm text-purple-600 font-semibold">{applyModal.company}</p>
-            </div>
-
-            {/* What happens next */}
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-4">
-              <p className="text-sm font-bold text-amber-800 mb-3">📋 {t('intern.modal.next' as TranslationKey)}</p>
-              <ul className="space-y-2.5 text-sm text-ink-muted">
-                <li className="flex items-start gap-2">
-                  <span className="text-amber-500 font-bold mt-0.5">١.</span>
-                  <span>{t('intern.modal.step1' as TranslationKey)}</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-amber-500 font-bold mt-0.5">٢.</span>
-                  <span>{t('intern.modal.step2a' as TranslationKey)} <strong>{applyModal.company}</strong> {t('intern.modal.step2b' as TranslationKey)}</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-amber-500 font-bold mt-0.5">٣.</span>
-                  <span>{t('intern.modal.step3' as TranslationKey)}</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* Deadline reminder */}
-            <div className="flex items-center gap-2 bg-red-50 border border-red-100 rounded-xl px-4 py-2.5 mb-4">
-              <span className="text-red-500">⏰</span>
-              <span className="text-sm text-red-700 font-semibold">{t('intern.deadline.label' as TranslationKey)}: {applyModal.deadline}</span>
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-col gap-2">
-              <Link
-                href="/tools/application-tracker"
-                onClick={() => setApplyModal(null)}
-                className="w-full text-center bg-[#1b3a6b] text-white font-bold py-3 rounded-xl text-sm hover:bg-[#2d5391] transition-colors"
-              >
-                📋 {t('intern.modal.track' as TranslationKey)} →
-              </Link>
-              <button
-                onClick={() => setApplyModal(null)}
-                className="w-full text-center text-ink-subtle font-semibold py-2.5 rounded-xl text-sm hover:bg-bg-soft transition-colors"
-              >
-                {t('intern.modal.close' as TranslationKey)}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
