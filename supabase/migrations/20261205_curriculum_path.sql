@@ -10,8 +10,10 @@ create table if not exists public.curriculum_tracks (
   country       text not null default 'LB',
   title_ar      text not null,             -- 'الصف التاسع (البريفيه)'
   exam          text,                      -- 'brevet' | 'bac' | null
+  exam_date     date,                      -- set only once the Ministry announces it
   sort          int  not null default 0
 );
+alter table public.curriculum_tracks add column if not exists exam_date date;
 
 -- 2. Units: one chapter of one subject in one track, in book order.
 create table if not exists public.curriculum_units (
