@@ -875,8 +875,8 @@ export default function CVBuilderPage() {
 
   return (
     <div className="min-h-screen bg-bg" dir={dir}>
-      {/* Print CSS */}
-      <style>{`
+      {/* Print CSS (dangerouslySetInnerHTML so ">" is not escaped → no hydration mismatch) */}
+      <style dangerouslySetInnerHTML={{ __html: `
         @media print {
           @page { size: A4; margin: 0; }
           html, body {
@@ -901,7 +901,7 @@ export default function CVBuilderPage() {
             print-color-adjust: exact !important;
           }
         }
-      `}</style>
+      ` }} />
 
       {/* Header */}
       <header className="bg-surface border-b border-line sticky top-0 z-40 shadow-sm">
