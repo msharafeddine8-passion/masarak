@@ -6,6 +6,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
+import { MAJORS_BY_SLUG } from "@/app/majors/data";
 
 // ─── RIASEC Questions ────────────────────────────────────────────────────────
 const QUESTIONS = [
@@ -104,6 +105,10 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 // ─── Extended Recommendations ─────────────────────────────────────────────────
+// `majors` are slugs of /majors/[slug] pages so every suggestion is a link.
+// `universities` only lists places a school leaver can enter directly with the
+// Lebanese Bac (no graduate-only schools such as an MBA), UL and North
+// Lebanon first; each was checked on the university's own site (2026-12-05).
 const EXTENDED: Record<string, {
   majors: string[];
   skills: string[];
@@ -112,19 +117,19 @@ const EXTENDED: Record<string, {
   salaryRange: string;
   workStyle: string;
 }> = {
-  R: { majors:["هندسة مدنية","هندسة ميكانيكية","هندسة كهربائية","تقنية تقني سامٍ TS","الزراعة"], skills:["AutoCAD","Python","إدارة مشاريع","SolidWorks"], universities:["AUB — كلية الهندسة","UOB — هندسة","NDU — هندسة","UL — هندسة"], gulfJobs:["مهندس مشاريع","مشرف بناء","تقني صناعي","مهندس طاقة متجددة"], salaryRange:"2500–7000$", workStyle:"عملي ميداني — تفضّل النتائج الملموسة" },
-  I: { majors:["طب بشري","صيدلة","علوم حاسوب","رياضيات","فيزياء","إحصاء"], skills:["بحث علمي","Python/R","تحليل بيانات","Machine Learning"], universities:["AUB — الطب وعلوم الحاسوب","USJ — كلية الطب","LAU — Pharmacy","UL — العلوم"], gulfJobs:["طبيب","باحث بيانات","مطور AI","فارماسيست"], salaryRange:"3000–12000$", workStyle:"تحليلي — تحب الغوص في التفاصيل والحلول الدقيقة" },
-  A: { majors:["تصميم غرافيكي","هندسة معمارية","إعلام وصحافة","فنون بصرية","موسيقى"], skills:["Adobe Creative Suite","Sketch/Figma","تصوير","كتابة إبداعية"], universities:["ALBA — فنون وعمارة","USEK — موسيقى وفنون","NDU — إعلام","LAU — إعلام"], gulfJobs:["مصمم UX/UI","مدير إبداعي","منتج محتوى","مهندس معماري"], salaryRange:"1800–6000$", workStyle:"إبداعي تعبيري — تزدهر في البيئات المرنة والإلهامية" },
-  S: { majors:["تربية وتعليم","عمل اجتماعي","طب نفسي","تمريض","علم نفس"], skills:["تواصل","قيادة فريق","إرشاد","برامج Excel/Office"], universities:["AUB — Sciences of Education","LAU — تمريض","USJ — طب نفسي","UL — تربية"], gulfJobs:["معلم دولي","مستشار HR","ممرض","أخصائي اجتماعي"], salaryRange:"1500–4500$", workStyle:"إنساني تعاوني — تجد معناك في تأثيرك على الآخرين" },
-  E: { majors:["إدارة أعمال","قانون","علاقات دولية","تسويق","اقتصاد"], skills:["التفاوض","Pitch Deck","Financial Modeling","Leadership"], universities:["ESA — MBA & Business","AUB — Suliman Olayan Business","LAU — Adnan Kassar","USJ — قانون"], gulfJobs:["مدير تنفيذي","مستشار استراتيجي","محامٍ","رائد أعمال"], salaryRange:"3000–15000$", workStyle:"قيادي طموح — تولّد الطاقة وتحفز من حولك" },
-  C: { majors:["محاسبة","مالية ومصرفية","إدارة معلومات","إحصاء","إدارة أعمال"], skills:["Excel/Power BI","QuickBooks","SQL","إدارة بيانات"], universities:["AUB — Olayan Business","ESA — Finance","LAU — Accounting","UL — إدارة أعمال"], gulfJobs:["محاسب قانوني","محلل مالي","مراجع داخلي","مدير ERP"], salaryRange:"2000–6000$", workStyle:"منظّم دقيق — تبني أنظمة ترتاح إليها المؤسسات" },
+  R: { majors:["civil-engineering","mechanical-engineering","electrical-engineering","telecom-engineering","architecture"], skills:["AutoCAD","Python","إدارة مشاريع","SolidWorks"], universities:["UL — كلية الهندسة (الفرع الأول، رأس مسقا – الكورة)","BAU — الهندسة (حرم طرابلس)","UOB — الهندسة (الكورة)","AUB — كلية الهندسة"], gulfJobs:["مهندس مشاريع","مشرف بناء","تقني صناعي","مهندس طاقة متجددة"], salaryRange:"2500–7000$", workStyle:"عملي ميداني — تفضّل النتائج الملموسة" },
+  I: { majors:["medicine","pharmacy","computer-science","mathematics-statistics","data-science","artificial-intelligence"], skills:["بحث علمي","Python/R","تحليل بيانات","Machine Learning"], universities:["UL — كلية العلوم (الفرع الثالث في الشمال)","BAU — الصيدلة وعلوم الحاسوب (حرم طرابلس)","USJ — كلية الطب","UOB — العلوم (الكورة)"], gulfJobs:["طبيب","باحث بيانات","مطور AI","فارماسيست"], salaryRange:"3000–12000$", workStyle:"تحليلي — تحب الغوص في التفاصيل والحلول الدقيقة" },
+  A: { majors:["graphic-design","architecture","media-journalism","film-production"], skills:["Adobe Creative Suite","Sketch/Figma","تصوير","كتابة إبداعية"], universities:["UL — معهد الفنون الجميلة","UOB — ALBA والتصميم الغرافيكي","Jinan — الإعلام والفنون الإعلانية (طرابلس)","USEK — موسيقى وفنون"], gulfJobs:["مصمم UX/UI","مدير إبداعي","منتج محتوى","مهندس معماري"], salaryRange:"1800–6000$", workStyle:"إبداعي تعبيري — تزدهر في البيئات المرنة والإلهامية" },
+  S: { majors:["education","social-work","psychology","nursing","physical-therapy"], skills:["تواصل","قيادة فريق","إرشاد","برامج Excel/Office"], universities:["UL — كلية الصحة العامة (الفرع الثالث، طرابلس)","Jinan — التمريض والخدمة الاجتماعية (طرابلس)","UOB — علم النفس والتربية (الكورة)","LAU — التمريض"], gulfJobs:["معلم دولي","مستشار HR","ممرض","أخصائي اجتماعي"], salaryRange:"1500–4500$", workStyle:"إنساني تعاوني — تجد معناك في تأثيرك على الآخرين" },
+  E: { majors:["business-administration","law","political-science","digital-marketing"], skills:["التفاوض","Pitch Deck","Financial Modeling","Leadership"], universities:["UL — كلية الحقوق وكلية إدارة الأعمال (فروع في الشمال)","BAU — إدارة الأعمال (حرم طرابلس)","AUB — Suliman Olayan Business","USJ — الحقوق"], gulfJobs:["مدير تنفيذي","مستشار استراتيجي","محامٍ","رائد أعمال"], salaryRange:"3000–15000$", workStyle:"قيادي طموح — تولّد الطاقة وتحفز من حولك" },
+  C: { majors:["accounting-finance","business-administration","mathematics-statistics","logistics-supply-chain","data-science"], skills:["Excel/Power BI","QuickBooks","SQL","إدارة بيانات"], universities:["UL — كلية إدارة الأعمال (الفرع الثالث، طرابلس)","BAU — المحاسبة والمصارف والتمويل (حرم طرابلس)","Jinan — المحاسبة والتمويل (طرابلس)","LAU — Accounting"], gulfJobs:["محاسب قانوني","محلل مالي","مراجع داخلي","مدير ERP"], salaryRange:"2000–6000$", workStyle:"منظّم دقيق — تبني أنظمة ترتاح إليها المؤسسات" },
 };
 
 type Scores = Record<string, number>;
 
 export default function CareerDNAPage() {
   const router = useRouter();
-  const { t, dir } = useI18n();
+  const { t, dir, locale } = useI18n();
   const [authLoading, setAuthLoading] = useState(true);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [current, setCurrent] = useState(0);
@@ -423,9 +428,15 @@ export default function CareerDNAPage() {
               <div className="card mb-5">
                 <h2 className="font-bold text-primary text-lg mb-4">📚 {t('dna.result.majors')}</h2>
                 <div className="flex flex-wrap gap-2 mb-3">
-                  {[...ext.majors, ...(ext2?.majors.slice(0,2)||[])].slice(0,8).map(m => (
-                    <span key={m} className="bg-blue-50 text-blue-700 border border-blue-200 text-sm font-semibold px-3 py-1.5 rounded-full">{m}</span>
-                  ))}
+                  {Array.from(new Set([...ext.majors, ...(ext2?.majors.slice(0,2)||[])])).slice(0,8).map(slug => {
+                    const major = MAJORS_BY_SLUG[slug];
+                    if (!major) return null;
+                    return (
+                      <Link key={slug} href={`/majors/${slug}`} className="bg-blue-50 text-blue-700 border border-blue-200 text-sm font-semibold px-3 py-1.5 rounded-full hover:border-blue-400 hover:underline">
+                        {major.emoji} {locale === 'en' ? major.nameEn : major.name}
+                      </Link>
+                    );
+                  })}
                 </div>
                 <h3 className="font-bold text-ink-muted text-sm mb-2 mt-3">🏛️ {t('dna.result.top_unis')}</h3>
                 <div className="space-y-1.5">

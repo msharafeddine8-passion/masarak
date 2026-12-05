@@ -392,7 +392,7 @@ function UniCard({ u, position, isVerified, isComparing, compareFull, onToggleCo
             </h3>
           </div>
           <p className="text-sm text-ink-muted font-semibold leading-tight mb-2 line-clamp-2">{u.name}</p>
-          <p className="text-xs text-ink-subtle mb-3">📍 {u.region}</p>
+          <p className="text-xs text-ink-subtle mb-3">📍 {u.campuses?.length ? u.campuses.join(" — ") : u.campus || u.region}</p>
 
           {(u.tuitionMin != null || u.acceptance) && (
             <div className="grid grid-cols-2 gap-2 text-xs mb-3">

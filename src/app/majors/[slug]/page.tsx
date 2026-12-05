@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { MAJORS, MAJORS_BY_SLUG, AI_IMPACT_LABEL, SALARY_NOTE } from "../data";
+import { MAJORS, MAJORS_BY_SLUG, AI_IMPACT_LABEL, SALARY_NOTE, UNI_IDS, UNI_LABEL } from "../data";
 import { buildMetadata } from "@/lib/seo";
 import EntitySocial from "@/components/social/EntitySocial";
 
@@ -167,8 +167,25 @@ export default function MajorDetailPage({ params }: { params: { slug: string } }
         {/* Universities */}
         <Section title="🏛️ جامعات تقدّم هذا التخصّص">
           <div className="flex flex-wrap gap-2">
-            {m.universities.map((u) => <Chip key={u} href="/universities" tone="bg-bg-soft text-ink-muted border-line">{u}</Chip>)}
+            {m.universities.map((u) => (
+              <Chip
+                key={u}
+                href={UNI_IDS[u] ? `/universities/${UNI_IDS[u]}` : "/universities/lebanon"}
+                tone={u === "UL" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-bg-soft text-ink-muted border-line"}
+              >
+                {UNI_LABEL[u] ?? u}
+              </Chip>
+            ))}
           </div>
+          {m.north && (
+            <p className="mt-3 text-sm text-ink-muted bg-bg-soft rounded-xl p-3">
+              <span className="font-bold text-ink">📍 في الشمال وطرابلس: </span>
+              {m.north}
+            </p>
+          )}
+          <p className="mt-2 text-xs text-ink-subtle">
+            القائمة غير شاملة، والبرامج تتغيّر. تأكّد من صفحة الاختصاص على موقع الجامعة قبل التقديم.
+          </p>
           <Link href="/universities" className="inline-block mt-3 text-sm font-bold text-primary hover:underline">تصفّح كل الجامعات ←</Link>
         </Section>
 

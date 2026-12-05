@@ -86,7 +86,7 @@ function ResultInner() {
     if (!sessionId) { router.push('/quiz/today'); return; }
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push('/auth/login'); return; }
+      if (!user) { router.push(`/auth/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
 
       const [{ data: s }, { data: g }] = await Promise.all([
         supabase.from('quiz_daily_sessions').select('*').eq('id', sessionId).single(),

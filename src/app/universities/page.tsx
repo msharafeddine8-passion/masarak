@@ -1,6 +1,6 @@
 // Universities — pick a country (Server Component). Country-first browse:
-// Lebanon keeps its original rich experience at /universities/lebanon (35 unis,
-// old `universities` table); every other country is served from universities_global.
+// Lebanon keeps its original rich experience at /universities/lebanon (the
+// `universities` table; its count is read live below); every other country is served from universities_global.
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 import { buildMetadata } from "@/lib/seo";
@@ -10,7 +10,7 @@ export const revalidate = 3600;
 export const metadata = buildMetadata({
   title: "الجامعات — تصفّح حسب الدولة | مسارك",
   description:
-    "اختر الدولة وتصفّح جامعاتها — لبنان (دليل كامل لـ 35 جامعة)، الأردن، مصر، السعودية، الإمارات، تركيا، فرنسا، بريطانيا، أمريكا وغيرها. تفاصيل كل جامعة للطلاب العرب.",
+    "اختر الدولة وتصفّح جامعاتها — لبنان (دليل مفصّل لجامعاته)، الأردن، مصر، السعودية، الإمارات، تركيا، فرنسا، بريطانيا، أمريكا وغيرها. تفاصيل كل جامعة للطلاب العرب.",
   path: "/universities",
   keywords: ["الجامعات", "جامعات حسب الدولة", "جامعات لبنان", "جامعات الأردن", "أفضل الجامعات", "الدراسة في الخارج"],
 });
