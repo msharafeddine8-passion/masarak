@@ -1,11 +1,34 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
 import { useI18n } from "@/lib/i18n";
 import { fetchMyOrgs } from "@/lib/org";
+
+/**
+ * Post-login destination from `?next=` (or the legacy `?redirect=`). Only a
+ * same-origin relative path is accepted — "/quiz/today" yes; "//evil.com",
+ * "/\evil.com", "https://…" or anything with whitespace/backslashes no — so
+ * the login page can never be used as an open redirect.
+ */
+function safeNextFromLocation(): string | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get("next") ?? params.get("redirect");
+  if (!raw) return null;
+  if (!raw.startsWith("/") || raw.startsWith("//") || /[\s\\]/.test(raw)) return null;
+  try {
+    const url = new URL(raw, window.location.origin);
+    if (url.origin !== window.location.origin) return null;
+    // Never bounce back into the auth pages themselves.
+    if (url.pathname.startsWith("/auth/")) return null;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null;
+  }
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,6 +38,19 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [next, setNext] = useState<string | null>(null);
+  const [counts, setCounts] = useState({ unis: 40, majors: 32 });
+
+  useEffect(() => {
+    setNext(safeNextFromLocation());
+    // Live counts instead of the old hardcoded 35 / 20.
+    Promise.all([
+      supabase.from("universities").select("id", { count: "exact", head: true }).eq("is_active", true),
+      supabase.from("majors").select("id", { count: "exact", head: true }),
+    ]).then(([u, m]) => {
+      setCounts((c) => ({ unis: u.count ?? c.unis, majors: m.count ?? c.majors }));
+    }).catch(() => { /* keep defaults */ });
+  }, []);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -25,6 +61,8 @@ export default function LoginPage() {
       setLoading(false);
       return;
     }
+    // An explicit, validated ?next= wins (e.g. back to /quiz/today).
+    if (next) { router.push(next); return; }
     // Institution accounts (own/manage an org) land on the org dashboard,
     // never the student view.
     const uid = data?.user?.id;
@@ -38,7 +76,7 @@ export default function LoginPage() {
   }
 
   async function handleGoogle() {
-    await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback` } });
+    await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}` } });
   }
 
   return (
@@ -68,11 +106,11 @@ export default function LoginPage() {
           <div className="bg-surface/15 backdrop-blur rounded-3xl p-5 border border-white/20 shadow-floaty">
             <div className="grid grid-cols-3 gap-4 text-center">
               <div>
-                <div className="text-3xl font-extrabold">35</div>
+                <div className="text-3xl font-extrabold">{counts.unis}</div>
                 <div className="text-xs text-white/80">{t('login.visual.stat.unis')}</div>
               </div>
               <div>
-                <div className="text-3xl font-extrabold">20</div>
+                <div className="text-3xl font-extrabold">{counts.majors}</div>
                 <div className="text-xs text-white/80">{t('login.visual.stat.majors')}</div>
               </div>
               <div>
@@ -156,7 +194,7 @@ export default function LoginPage() {
 
           <p className="text-center text-sm text-ink-muted mt-6">
             {t('login.no_account')}{" "}
-            <Link href="/auth/register" className="text-primary font-bold hover:text-accent">
+            <Link href={next ? `/auth/register?next=${encodeURIComponent(next)}` : "/auth/register"} className="text-primary font-bold hover:text-accent">
               {t('login.create_account')}
             </Link>
           </p>

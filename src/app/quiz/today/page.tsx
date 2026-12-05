@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useI18n } from '@/lib/i18n';
 import { toast } from '@/lib/notify';
+import GuestQuiz from './GuestQuiz';
 
 export default function QuizTodayPage() {
   const router = useRouter();
@@ -14,11 +15,14 @@ export default function QuizTodayPage() {
   const [gam, setGam] = useState<any>(null);
   const [todaySession, setTodaySession] = useState<any>(null);
   const [missions, setMissions] = useState<any[]>([]);
+  // Signed-out visitors play today's set as guests (nothing saved) instead of
+  // being forced to log in first.
+  const [guest, setGuest] = useState(false);
 
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push('/auth/login?next=/quiz/today'); return; }
+      if (!user) { setGuest(true); setLoading(false); return; }
       setUser(user);
 
       const [{ data: g }, { data: s }, { data: m }] = await Promise.all([
@@ -47,6 +51,8 @@ export default function QuizTodayPage() {
       setLoading(false);
     }
   };
+
+  if (guest) return <GuestQuiz />;
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><div className="text-ink-subtle">{t('quiz.today.loading')}</div></div>;
 

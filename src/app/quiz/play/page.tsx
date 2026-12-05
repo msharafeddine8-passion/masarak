@@ -46,7 +46,7 @@ function QuizPlayInner() {
     if (!sessionId) { router.push('/quiz/today'); return; }
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push('/auth/login'); return; }
+      if (!user) { router.push(`/auth/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
 
       const res = await fetch('/api/quiz/today');
       const data = await res.json();
