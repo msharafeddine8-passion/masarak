@@ -134,5 +134,5 @@ export function isNorth(u: { region?: string | null; campus?: string | null; cam
 
 export function formatDate(iso: string, locale: "ar" | "en") {
   const d = new Date(iso + "T12:00:00");
-  return d.toLocaleDateString(locale === "ar" ? "ar-LB" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+  return d.toLocaleDateString(locale === "ar" ? "ar-LB-u-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
 }

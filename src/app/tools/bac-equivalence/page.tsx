@@ -88,7 +88,7 @@ const L = {
     north: "الجامعة اللبنانية وجامعات الشمال وطرابلس",
     rest: "جامعات أخرى في لبنان",
     loading: "عم نحمّل الجامعات…",
-    checkSite: "موقع الجامعة (صفحة القبول)",
+    checkSite: "موقع الجامعة — ابحث فيه عن «القبول» (Admissions)",
     noSite: "ما عنا رابط لموقعها — اتّصل بالجامعة.",
     details: "تفاصيل",
     source: "المصدر",
@@ -132,7 +132,7 @@ const L = {
     north: "Lebanese University and North / Tripoli universities",
     rest: "Other universities in Lebanon",
     loading: "Loading universities…",
-    checkSite: "University website (admissions)",
+    checkSite: "University website — look for “Admissions”",
     noSite: "We have no website link — contact the university.",
     details: "Details",
     source: "Source",
@@ -158,7 +158,7 @@ function UniCard({ u, l, lang, today }: { u: Uni; l: Strings; lang: Lang; today:
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="font-extrabold text-primary">
-            {u.short}
+            {u.short === "LU" ? "UL" : u.short}
             {u.type === "حكومية" && (
               <span className="ms-2 text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">{l.public}</span>
             )}
