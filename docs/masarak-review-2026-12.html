@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مراجعة مسارك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a frank school report from someone on the student's side, calm and precise.
+   IDEA: كشف العلامات — the platform gets its own Lebanese report card, marked in red pen.
+   PICTURE: the report card itself, ruled lines, grades circled in red, teacher's notes.
+   COLOUR and TYPE: notebook white, school-ink blue, red pen, Masarak teal for "done". Reem Kufi titles, Plex body.
+   LAYOUT: card first, then bands: done today / your three steps / student / دربي / business. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf6,#0f1a2e);--paper:light-dark(#ffffff,#16233c);--ink:light-dark(#1b2a4a,#e6ecf7);
+--muted:light-dark(#5b6782,#9fb0cc);--rule:light-dark(#c9d6ec,#2b3d5e);--blue:light-dark(#1d3c8f,#8fb0ff);
+--red:light-dark(#c8322f,#ff7b72);--teal:light-dark(#0f766e,#5eead4);--soft:light-dark(#eef3fb,#1c2c4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);color:var(--blue)}
+h2{font-size:clamp(26px,3.4vw,34px);color:var(--blue);margin-bottom:14px}
+h3{font-size:20px;margin:18px 0 6px}
+p{margin:0 0 10px}
+.lead{font-size:19px;max-width:64ch;color:var(--ink)}
+.meta{color:var(--muted);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,52px);align-items:center}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;box-shadow:0 14px 34px -18px rgba(20,40,90,.35);
+ background-image:repeating-linear-gradient(to bottom,transparent 0 47px,var(--rule) 47px 48px);padding:10px 22px 18px;position:relative}
+.card::before{content:"";position:absolute;inset-block:0;inset-inline-start:58px;border-inline-start:2px solid color-mix(in srgb,var(--red) 45%,transparent)}
+.card h3{margin:6px 0 2px 0;font-size:18px;color:var(--muted);padding-inline-start:52px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:48px;padding-block:4px}
+.row b{font-weight:600}.row small{display:block;color:var(--muted);font-size:13.5px;line-height:1.4}
+.g{font-family:"Reem Kufi",sans-serif;font-size:24px;color:var(--red);width:58px;height:42px;display:grid;place-items:center;
+ border:2px solid var(--red);border-radius:50% 46% 52% 44%;transform:rotate(-6deg)}
+.g.ok{color:var(--teal);border-color:var(--teal)}
+.n{color:var(--muted);font-size:14px;text-align:center}
+.note{margin-top:8px;color:var(--red);font-size:15px;padding-inline-start:52px;transform:rotate(-.6deg)}
+.alt{background:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.box{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
+.box.done{border-inline-start:5px solid var(--teal)}.box.you{border-inline-start:5px solid var(--red)}
+ul,ol{margin:6px 0 0;padding-inline-start:22px}li{margin-bottom:6px}
+.steps li{margin-bottom:12px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:var(--soft);padding:1px 6px;border-radius:4px;overflow-wrap:anywhere;direction:ltr;unicode-bidi:isolate}
+.big{font-family:"Reem Kufi",sans-serif;font-size:clamp(34px,5vw,46px);color:var(--red);line-height:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin:16px 0 8px}
+.stat{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px 16px}
+.stat span{display:block;color:var(--muted);font-size:14px;line-height:1.45;margin-top:6px}
+table{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--rule);border-radius:10px;overflow:hidden;font-size:15.5px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:start;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+.path{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.node{flex:1 1 140px;background:var(--paper);border:2px solid var(--blue);border-radius:14px;padding:10px 12px;font-size:15px}
+.node b{display:block;color:var(--blue)}
+.nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font-size:15px}
+.nav a{color:var(--blue)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{font-size:16px}.card{padding:8px 12px 14px}.card::before{inset-inline-start:40px}.card h3,.note{padding-inline-start:36px}
+ .row{grid-template-columns:30px minmax(0,1fr) auto;gap:8px}.g{width:48px;font-size:20px}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--muted);white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.g{animation:mark .5s ease-out both}.row:nth-child(n){animation-delay:.1s}@keyframes mark{from{opacity:0;transform:rotate(-20deg) scale(1.3)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band"><div class="wrap hero">
+ <div>
+  <p class="meta">مراجعة مسارك · ٥ كانون الأول ٢٠٢٦ · الموقع والتطبيق</p>
+  <h1>الطالب يفتح مسارك اليوم فيجد فرصًا انتهت كلها</h1>
+  <p class="lead" style="margin-top:16px">كل المنح الـ٦٣ في قاعدة البيانات انتهى موعدها، و٥٠ من ٥٢ تدريبًا كذلك، والتدريبات بلا رابط تقديم أصلًا. والأسئلة اليومية تعطي كل الطلاب الأسئلة نفسها بالترتيب نفسه، أيًّا كان صفّهم. هذه أول ما يُصلَح، قبل أي توسّع عربي.</p>
+  <p class="meta">مبنيّ على جولتين: «طالب بكالوريا من طرابلس» على الموقع الحي، و«صاحب البزنس» على الكود والوثائق. العلامات في الكشف تقدير لا قياس.</p>
+  <nav class="nav"><a href="#today">ما أُنجز اليوم</a><a href="#you">ما ينتظرك</a><a href="#student">عين الطالب</a><a href="#darbi">نظام «دربي»</a><a href="#business">عين صاحب البزنس</a></nav>
+ </div>
+ <div class="card" aria-label="كشف علامات مسارك">
+  <h3>كشف علامات · مسارك · الفصل الأول</h3>
+  <div class="row"><span class="n">١</span><div><b>حداثة الفرص</b><small>١٣ منحة ظاهرة من ٨٠، كلها مكتوبة يدويًا في الكود</small></div><span class="g">٤/٢٠</span></div>
+  <div class="row"><span class="n">٢</span><div><b>الأسئلة اليومية</b><small>نفس الأسئلة للجميع، بعضها بالإنكليزية</small></div><span class="g">٥/٢٠</span></div>
+  <div class="row"><span class="n">٣</span><div><b>طريق التقديم</b><small>روابط «#»، صفحات منح تعطي 404، تدريبات بلا رابط</small></div><span class="g">٦/٢٠</span></div>
+  <div class="row"><span class="n">٤</span><div><b>الواقعية للطالب اللبناني</b><small>منح ماجستير لابن ١٨ سنة، Commonwealth، «الهلال الأحمر اللبناني»</small></div><span class="g">٨/٢٠</span></div>
+  <div class="row"><span class="n">٥</span><div><b>الجاهزية للعالم العربي</b><small>البكالوريا اللبنانية والمحافظات مبنيّة في الجداول</small></div><span class="g">٧/٢٠</span></div>
+  <div class="row"><span class="n">٦</span><div><b>التصميم والتطبيق</b><small>هوية واضحة، «مساري»، ٤ تبويبات، حذف حساب</small></div><span class="g ok">١٥/٢٠</span></div>
+  <p class="note">ملاحظة المعلّم: المنتج كبير ومجتهد، لكن الطالب يحكم عليه من أول منحة يفتحها.</p>
+ </div>
+</div></section>
+
+<section class="band alt" id="today"><div class="wrap">
+ <h2>ما أُنجز اليوم</h2>
+ <div class="cols">
+  <div class="box done"><h3>تحديث يومي للمنح والتدريبات</h3>
+   <p>سكربت يعمل كل يوم الساعة ٥:١٥ صباحًا بتوقيت بيروت على GitHub Actions:</p>
+   <ol><li>يطفئ (لا يحذف) كل فرصة فات موعدها أو صار رابطها 404.</li>
+   <li>يبحث Claude على الإنترنت عن منح وتدريبات ووظائف مبتدئين مفتوحة الآن للطلاب في لبنان.</li>
+   <li>لا يُدخل إلا ما له صفحة رسمية تفتح، وموعد بعد ٣ أيام على الأقل، وغير موجود سابقًا. لا يخمّن مبلغًا ولا راتبًا.</li></ol>
+   <p class="meta">جرّبته قراءةً فقط على البيانات الحية: سيطفئ ٦٣ منحة و٥٠ تدريبًا في أول تشغيل. جزء البحث لم يُجرَّب بعد لأنه يحتاج مفتاح Anthropic.</p></div>
+  <div class="box done"><h3>فلتر «فعّال فقط» في كل مكان</h3>
+   <p>قائمة المنح والبحث وعدّاد «استكشف» في التطبيق، والصفحة الرئيسية والـfeed في الموقع، كلها صارت تعرض الفعّال فقط.</p>
+   <h3>زر تقديم حقيقي للتدريب</h3>
+   <p>عمود رابط جديد للتدريبات، والتطبيق يفتح الصفحة الرسمية حين يتوفر.</p></div>
+  <div class="box done"><h3>تصميم «دربي» وقاعدته</h3>
+   <p>نظام الأسئلة الجديد على المنهاج اللبناني: الجداول جاهزة في migration، والتصميم كاملًا في <code>docs/CURRICULUM_PATH.md</code>. الواجهة لم تُبنَ بعد.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="you"><div class="wrap">
+ <h2>ما ينتظرك (١٠ دقائق)</h2>
+ <ol class="steps">
+  <li><b>شغّل ملفي SQL</b> في Supabase › SQL Editor بالترتيب: <code>20261205_opportunity_sources.sql</code> ثم <code>20261205_curriculum_path.sql</code> (ومعهما <code>20261202_delete_my_account.sql</code> إن لم يُشغَّل).</li>
+  <li><b>أضف ثلاثة أسرار</b> في GitHub › masarak › Settings › Secrets › Actions: <code>SUPABASE_URL</code> و<code>SUPABASE_SERVICE_ROLE_KEY</code> و<code>ANTHROPIC_API_KEY</code>. بدون الأخير يعمل الإطفاء فقط دون البحث.</li>
+  <li><b>فعّل المهمة اليومية:</b> GitHub رفض أن أرفع ملف الـworkflow لأن صلاحية التوكن ناقصة. إما تشغّل <code>gh auth refresh -s workflow</code> وأرفعه أنا، أو تنسخ <code>scripts/refresh/refresh-opportunities.workflow.yml</code> إلى <code>.github/workflows/</code> من واجهة GitHub.</li>
+ </ol>
+ <p class="meta">بعد أول تشغيل ستفرغ قائمة المنح من قاعدة البيانات لساعات حتى يملأها البحث. هذا أصدق من عرض منح منتهية.</p>
+</div></section>
+
+<section class="band alt" id="student"><div class="wrap">
+ <h2>بعين طالب بكالوريا من طرابلس، ميزانيته محدودة</h2>
+ <div class="stats">
+  <div class="stat"><div class="big">١٣/٨٠</div><span>منحة تظهر فعلًا، و٥ منها رابطها «#»</span></div>
+  <div class="stat"><div class="big">٦٠/٦٢</div><span>تدريبًا منتهيًا ما زال معروضًا بلا علامة «مغلق»</span></div>
+  <div class="stat"><div class="big">٠/٤٠</div><span>جامعة لبنانية لها موعد قبول، وهو أهم ما يحتاجه في كانون الأول</span></div>
+  <div class="stat"><div class="big">١/٥٢</div><span>تدريب في الشمال، و٣٥ في بيروت</span></div>
+ </div>
+ <h3>أهم عشرة إصلاحات بالترتيب</h3>
+ <ol>
+  <li>إطفاء المنتهي تلقائيًا وعلامة «مغلق» في القوائم والتفاصيل. <b style="color:var(--teal)">بُدئ اليوم.</b></li>
+  <li>نقل المنح والتدريبات المكتوبة يدويًا في كود الموقع (١٧ و١٠) إلى قاعدة البيانات بروابط حقيقية، وحذف المشكوك فيه: «الهلال الأحمر اللبناني» (في لبنان الصليب الأحمر)، Commonwealth (لبنان ليس عضوًا)، منح البنك الدولي وIFAD.</li>
+  <li>مواعيد القبول لـ٤٠ جامعة و«تقويم هذا الشهر لطلاب الثالث ثانوي»، وتصحيح دليل «من البكالوريا للجامعة» الذي ينصح بالتقديم في تموز.</li>
+  <li>فلتر «جامعي / دراسات عليا»، والافتراضي جامعي لطلاب المدارس.</li>
+  <li>رابط تقديم حقيقي لكل تدريب، وحفظ حالة «قدّمت»، وفئة لطلاب المدارس (تطوع، برامج صيفية).</li>
+  <li>أرقام صادقة في الرئيسية والتسجيل تُحسب من الفعّال، وحذف «محدّثة شهريًا».</li>
+  <li>مسارات تراعي الميزانية والمنطقة: اللبنانية وجامعات طرابلس والشمال، أقساط كمدى لا كحد أدنى، وفلتر «الشمال».</li>
+  <li>إصلاح أداة معادلة البكالوريا: الفروع، حذف التحويل إلى SAT، الدرجات الصحيحة، ومصادر للعلامات المطلوبة، والعلامة على ٢٠.</li>
+  <li>إكمال العربية: تغطية المنح الدولية، واجهة السيرة الذاتية، وأسماء الأشهر الشامية (كانون، تشرين).</li>
+  <li>السماح للزائر بتجربة الأسئلة اليومية، واحترام صفحة العودة بعد تسجيل الدخول، وتخفيف ٣٦٠KB من JavaScript للهواتف البطيئة.</li>
+ </ol>
+ <p class="meta">لم يُفحص: الصفحات التي تحتاج تسجيل دخول، والأداء على جهاز حقيقي، وصحة كل مبلغ وموعد من المصدر.</p>
+</div></section>
+
+<section class="band" id="darbi"><div class="wrap">
+ <h2>«دربي»: الأسئلة اليومية على المنهاج اللبناني</h2>
+ <p class="lead">بدل «٥ أسئلة عشوائية»: طريق واضح لكل صف وفرع، درس من ٣ دقائق كل يوم، والطالب يعرف وين صار.</p>
+ <div class="path" aria-label="بنية الطريق">
+  <div class="node"><b>المسار</b>الصف والفرع: التاسع، الأول ثانوي… الثالث SG / SV / SE / LH</div>
+  <div class="node"><b>المادة</b>رياضيات، فيزياء، كيمياء، علوم، عربي…</div>
+  <div class="node"><b>الوحدة</b>فصل من كتاب المركز التربوي بالترتيب</div>
+  <div class="node"><b>الدرس</b>٥ دروس في الوحدة، ٨ أسئلة، ٣ دقائق</div>
+  <div class="node"><b>الامتحان</b>نماذج بنمط الشهادة الرسمية</div>
+ </div>
+ <div class="cols">
+  <div class="box"><h3>ما يجعله حماسيًا</h3><ul>
+   <li>سلسلة أيام (streak) وهدف يومي ١٠/٢٠/٣٠ نقطة.</li>
+   <li>٥ قلوب يوميًا، الخطأ يكلّف قلبًا ويشرح فورًا، والمراجعة تعيد القلب. بلا دفع.</li>
+   <li>٠–٣ نجوم لكل درس، وإعادته للنجوم الثلاث هي المراجعة.</li>
+   <li>دوري أسبوعي من ٣٠ طالبًا من الصف نفسه: برونزي → ألماسي.</li>
+   <li>عدّاد تنازلي للبريفيه والبكالوريا مع امتحانات تجريبية.</li></ul></div>
+  <div class="box"><h3>من أين تأتي الأسئلة</h3><ol>
+   <li>شجرة الوحدات تُدخَل يدويًا من كتب المركز التربوي، لا تُولَّد.</li>
+   <li>Claude يولّد ١٥ سؤالًا لكل درس مسبقًا.</li>
+   <li>نداء ثانٍ يحلّ كل سؤال دون معرفة الجواب، ويُحذف أي اختلاف.</li>
+   <li>معلّم المادة يوافق أو يعدّل. لا يُعرض إلا الموافَق عليه.</li></ol></div>
+  <div class="box"><h3>كيف نبدأ</h3>
+   <p><b>تجربة واحدة كاملة: رياضيات التاسع (البريفيه).</b> ثم رياضيات وفيزياء الثالث علوم عامة، ثم بقية مواد التاسع. الأسئلة الـ٥٩٧ القديمة تبقى «قديمة» ولا تُربط بدرس إلا بتأكيد معلّم.</p>
+   <p class="meta">مهم: مدارس لبنان تدرّس العلوم بالفرنسية أو الإنكليزية، فالطالب يختار لغة العلوم عند البدء.</p></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="business"><div class="wrap">
+ <h2>بعين صاحب البزنس</h2>
+ <p class="lead">مسارك منتج كبير (١١٨ صفحة) بلا دخل حاليًا. صفحات الأسعار كلها مسودات مخفية، والرئيسية تعد «مجانًا، بدون إعلانات، لا اشتراك»، وصفحة «من نحن» تقول إنه مشروع جمعية تكافل غير الربحية.</p>
+ <div class="cols">
+  <div class="box"><h3>من يدفع؟</h3><p>المستخدم طالب بين ١٥ و١٩ سنة لن يدفع. الزبون الحقيقي:</p><ul>
+   <li><b>الجامعات:</b> طلبات مؤهَّلة أو ظهور سنوي مُعلَّم «ممَوَّل». البنية موجودة جزئيًا (org_leads، مراسلة الجامعة).</li>
+   <li><b>المدارس:</b> رخصة سنوية للوحة المرشد وتقارير الصف. وهي أرخص طريقة لجلب الطلاب، صفًّا كاملًا. لوحة المدرسة اليوم نموذج بطلاب وهميين.</li>
+   <li><b>الممولون والرعاة:</b> يناسب صفة الجمعية: منح ومسارات مهنية برعاية.</li></ul></div>
+  <div class="box"><h3>ترتيب الدول</h3><ol>
+   <li><b>لبنان:</b> أكمل حلقة الدفع حيث العلاقات.</li>
+   <li><b>الأردن:</b> اللهجة نفسها، امتحان واحد (التوجيهي)، ١٣ جامعة مُدخلة.</li>
+   <li><b>السعودية والإمارات:</b> ميزانيات أعلى، وقوانين بيانات أشد.</li>
+   <li><b>مصر:</b> الحجم الأكبر، والدخل للمؤسسة أقل.</li>
+   <li><b>المغرب العربي أخيرًا:</b> مناهج فرنسية ولهجة مختلفة.</li></ol></div>
+  <div class="box"><h3>ما يجب بناؤه قبل أي دولة ثانية</h3><ul>
+   <li>جدول جامعات واحد بحسب الدولة بدل جدولين.</li>
+   <li>بيانات السوق (رواتب، طلب) بحسب الدولة بدل أعمدة «لبنان» و«الخليج».</li>
+   <li>نموذج مناهج ومؤهلات بدل bac_section وbac_grade.</li>
+   <li>منطقة إدارية عامة بدل «محافظة»، واختيار الدولة في بداية التطبيق.</li>
+   <li>نصوص بالفصحى، واللهجة للتسويق فقط.</li>
+   <li>تحليلات منتج (احتفاظ D7/D30) بحسب الدولة.</li></ul></div>
+ </div>
+ <h3>أول ٩٠ يومًا</h3>
+ <table class="stack">
+  <thead><tr><th>الفترة</th><th>الهدف</th><th>العمل</th></tr></thead>
+  <tbody>
+   <tr><td>١–٣٠</td><td>قِس وثبّت</td><td>تحليلات ولوحة أسبوعية، الرقم الحقيقي للمستخدمين، إصلاح أخطاء التدقيق الحرجة (ومنها ربط الأهل بلا موافقة الطالب)، تحديد الجهة القانونية للبيع، ١٠ مقابلات مع جامعات و١٠ مع مدارس.</td></tr>
+   <tr><td>٣١–٦٠</td><td>اجعل لبنان يدفع</td><td>تسجيل المدارس الحقيقي (QR، رفع جماعي، قائمة المرشد)، منتج طلبات الجامعات بفواتير يدوية، هدف ٣ تجارب مدفوعة أو خطابات نية من كل جانب، وتحويل نموذج البيانات بصمت.</td></tr>
+   <tr><td>٦١–٩٠</td><td>إطلاق هادئ في الأردن</td><td>التوجيهي، منح أردنية مُتحقَّق منها، فصحى، اختيار الدولة في التطبيق ونشره، ٢–٣ مدارس عبر شريك محلي، ثم قرار السعودية والإمارات على الأرقام.</td></tr>
+  </tbody>
+ </table>
+ <h3>أسئلة لا يجيب عنها غيرك</h3>
+ <ol>
+  <li>كم مستخدمًا مسجّلًا ونشطًا فعلًا؟ (العرض يقول ٥٠٠+ بلا تاريخ.)</li>
+  <li>هل تستطيع تكافل كجمعية أن تبيع للجامعات والمدارس، أم نحتاج شركة؟</li>
+  <li>هل الظهور المدفوع للجامعات مقبول مع قيمة «الحياد»؟</li>
+  <li>من يتحقق من بيانات كل دولة، وبأي ميزانية؟ ومن معلّمو «دربي»؟</li>
+  <li>هل يبقى اسم masaraklb أم براند عربي عام؟</li>
+ </ol>
+</div></section>
+
+<section class="band"><div class="wrap"><p class="meta">أعدّه Claude · المصادر: الموقع الحي masaraklb.com، قاعدة البيانات العامة، مستودعا masarak-web وmasarak-app، ووثيقتا PLATFORM_AUDIT_2026-07 وDAILY_GROWTH_ARCHITECTURE.</p></div></section>
+</body>
+</html>
