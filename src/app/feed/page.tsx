@@ -8,8 +8,9 @@ import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { timeAgo } from '@/components/social/PostCard';
 import { getFeed, getUpcoming, type FeedItem, type UpcomingItem } from '@/lib/social/feed';
+import { isOpenItem } from '@/lib/deadline';
 
-type Schol = { id: number; name: string | null; amount: string | null };
+type Schol = { id: number; name: string | null; amount: string | null; deadline: string | null; active: boolean | null };
 
 export default function FeedPage() {
   const { t } = useI18n();
@@ -26,9 +27,11 @@ export default function FeedPage() {
       const [f, u, s] = await Promise.all([
         getFeed(),
         getUpcoming(),
-        supabase.from('scholarships').select('id, name, amount').eq('active', true).order('id', { ascending: false }).limit(4),
+        // Recommend only scholarships that are still open (active and not past the deadline).
+        supabase.from('scholarships').select('id, name, amount, deadline, active').eq('active', true).order('id', { ascending: false }).limit(60),
       ]);
-      setItems(f); setUpcoming(u); setSchols((s.data as Schol[]) || []); setLoading(false);
+      const open = ((s.data as Schol[]) || []).filter(x => isOpenItem(x)).slice(0, 4);
+      setItems(f); setUpcoming(u); setSchols(open); setLoading(false);
     });
   }, []);
 
@@ -84,7 +87,7 @@ export default function FeedPage() {
           {schols.length > 0 && (
             <Card title={`🏆 ${t('feed.recommended_scholarships')}`}>
               {schols.map(s => (
-                <Link key={s.id} href="/scholarships" className="block py-2 hover:opacity-90">
+                <Link key={s.id} href={`/scholarships/${s.id}`} className="block py-2 hover:opacity-90">
                   <div className="text-sm font-bold text-ink line-clamp-1">{s.name || '—'}</div>
                   {s.amount && <div className="text-xs text-accent">{s.amount}</div>}
                 </Link>

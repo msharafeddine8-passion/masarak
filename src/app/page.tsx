@@ -7,6 +7,8 @@ import { formatNumber } from '@/lib/numbers';
 import { track } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
 import TestimonialsSection from '@/components/TestimonialsSection';
+import { isOpenItem } from '@/lib/deadline';
+import { isJobRow, verifiedDaysAgo } from '@/lib/opportunities';
 
 // ─── Static data, keyed by translation IDs ────────────────────────────────────
 type Feature = { href: string; icon: string; tKey: TranslationKey; dKey: TranslationKey; color: string };
@@ -35,7 +37,7 @@ const AUDIENCES: Audience[] = [
 type WhyCard = { icon: string; tKey: TranslationKey; dKey: TranslationKey; gradient: string };
 
 const WHY: WhyCard[] = [
-  { icon: '✨', tKey: 'home.why.curated.t',   dKey: 'home.why.curated.d',   gradient: 'from-mint to-primary-300' },
+  { icon: '✨', tKey: 'home.why.curated.t',   dKey: 'opp.home.why.curated.d', gradient: 'from-mint to-primary-300' },
   { icon: '🚀', tKey: 'home.why.tech.t',      dKey: 'home.why.tech.d',      gradient: 'from-accent to-coral' },
   { icon: '🤝', tKey: 'home.why.community.t', dKey: 'home.why.community.d', gradient: 'from-violet to-primary-400' },
   { icon: '🔒', tKey: 'home.why.privacy.t',   dKey: 'home.why.privacy.d',   gradient: 'from-info to-primary-500' },
@@ -57,29 +59,43 @@ const PARTNERS = [
 export default function Home() {
   const { t, dir, locale } = useI18n();
 
-  // Dynamic stats from DB — fallback to static while loading
-  const [counts, setCounts] = useState({ universities: 234, majors: 20, scholarships: 60 });
+  // Dynamic stats from DB. Scholarships / internships are counted live as the
+  // items open right now (active and not past the deadline): no made-up numbers.
+  const [counts, setCounts] = useState({ universities: 234, majors: 20 });
+  const [opps, setOpps] = useState<{ scholarships: number; internships: number; verifiedDaily: boolean } | null>(null);
   useEffect(() => {
     Promise.all([
       // Pan-Arab catalogue (234 unis across the Arab world), not the legacy 35-row LB table
       supabase.from('universities_global').select('id', { count: 'exact', head: true }),
       supabase.from('majors').select('id', { count: 'exact', head: true }),
-      supabase.from('scholarships').select('id', { count: 'exact', head: true }).eq('active', true),
-    ]).then(([u, m, s]) => {
+      // `*` so this keeps working before/after the last_verified_at migration.
+      supabase.from('scholarships').select('*').eq('active', true),
+      supabase.from('internships').select('*').eq('active', true),
+    ]).then(([u, m, s, i]) => {
       setCounts({
         universities: u.count ?? 234,
         majors:       m.count ?? 20,
-        scholarships: s.count ?? 60,
       });
+      if (s.error || i.error) return;
+      const sch = ((s.data || []) as Record<string, unknown>[]).filter(r => isOpenItem(r as { active?: boolean; deadline?: string }));
+      const ins = ((i.data || []) as Record<string, unknown>[]).filter(r => !isJobRow(r) && isOpenItem(r as { active?: boolean; deadline?: string }));
+      // «تُحدَّث يوميًا» only when the open items really were checked in the last couple of days.
+      const all = [...sch, ...ins];
+      const verifiedDaily = all.length > 0 && all.some(r => { const d = verifiedDaysAgo(r); return d !== null && d <= 2; });
+      setOpps({ scholarships: sch.length, internships: ins.length, verifiedDaily });
     });
   }, []);
+  // Hero badges only quote the number when there is something open to show.
+  const schLine = opps && opps.scholarships > 0
+    ? `${formatNumber(opps.scholarships, locale)} ${t('opp.home.sch_open')}`
+    : null;
 
   // Stats row data
   const STATS: { value: string; labelKey: TranslationKey; icon: string }[] = [
     { value: counts.universities + '+', labelKey: 'home.stat.universities', icon: '🏛️' },
     { value: counts.majors + '+',       labelKey: 'home.stat.majors',       icon: '📚' },
-    { value: counts.scholarships + '+', labelKey: 'home.stat.scholarships', icon: '🎓' },
-    { value: '60+',                     labelKey: 'home.stat.tools',        icon: '🛠️' },
+    { value: opps ? String(opps.scholarships) : '…', labelKey: 'opp.home.stat.sch', icon: '🎓' },
+    { value: opps ? String(opps.internships) : '…',  labelKey: 'opp.home.stat.ins', icon: '🛠️' },
   ];
 
   // How-it-works steps
@@ -118,7 +134,7 @@ export default function Home() {
               </h1>
 
               <p className={`lead max-w-xl mx-auto ${dir === 'rtl' ? 'lg:mx-0 lg:ml-auto' : 'lg:mx-0 lg:mr-auto'} mb-8 animate-fade-up`} style={{ animationDelay: '0.2s' }}>
-                {t('home.hero.subtitle.1')}
+                {t('opp.home.hero.subtitle.1')}
                 <span className="text-primary font-bold"> {t('home.hero.subtitle.2')}</span>
                 {t('home.hero.subtitle.3')}
               </p>
@@ -145,7 +161,7 @@ export default function Home() {
                 </div>
                 <div>
                   <div className="font-bold text-ink">{t('home.hero.trust.title')}</div>
-                  <div className="text-xs">{t('home.hero.trust.subtitle')}</div>
+                  <div className="text-xs">{t('opp.home.trust.subtitle')}{schLine ? ` · ${schLine}` : ''}</div>
                 </div>
               </div>
             </div>
@@ -175,7 +191,7 @@ export default function Home() {
                   <div className="w-10 h-10 bg-gradient-cool rounded-xl flex items-center justify-center text-xl">🏆</div>
                   <div>
                     <div className="text-xs text-ink-muted">{t('home.float.scholarship.label')}</div>
-                    <div className="font-extrabold text-primary text-sm">{t('home.float.scholarship.value')}</div>
+                    <div className="font-extrabold text-primary text-sm">{schLine || t('opp.home.sch_official')}</div>
                   </div>
                 </div>
               </div>
@@ -217,6 +233,9 @@ export default function Home() {
               </div>
             ))}
           </div>
+          {opps?.verifiedDaily && (
+            <p className="text-center text-xs text-emerald-700 font-semibold mt-3">✅ {t('opp.home.verified_daily')}</p>
+          )}
         </div>
       </section>
 
