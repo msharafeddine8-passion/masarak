@@ -2,7 +2,7 @@ name: Refresh opportunities
 
 # Every day: switch off expired scholarships/internships and add new ones
 # found online (scripts/refresh/refresh-opportunities.mjs). Runs here and not
-# as a Vercel cron because a web search pass takes minutes.
+# as a cron on the web host because a web search pass takes minutes.
 #
 # Repository secrets (Settings > Secrets and variables > Actions):
 #   SUPABASE_URL               https://cxctwvqqnpvoebpelkle.supabase.co
