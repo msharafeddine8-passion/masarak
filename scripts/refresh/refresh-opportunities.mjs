@@ -9,13 +9,16 @@
 //      in the future, and the URL/name must not already be in the table.
 //
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY.
-// Optional: DRY_RUN=1 (report only), SKIP_DISCOVER=1, MAX_NEW=10 (per kind).
+// Optional: DRY_RUN=1 (report only), SKIP_DISCOVER=1, MAX_NEW=10 (per kind),
+//   IMPORT=file.json (add candidates found elsewhere instead of searching),
+//   LIST=1 (print the active rows and exit).
 // Run by .github/workflows/refresh-opportunities.yml every day.
 
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { readFileSync } from "node:fs";
 
 const DRY = !!process.env.DRY_RUN;
 const MAX_NEW = Number(process.env.MAX_NEW || 10);
@@ -251,21 +254,23 @@ function toInternshipRow(it, d) {
   };
 }
 
-async function discover(kind) {
+async function loadExisting(kind) {
+  const { data: existing, error } = await db.from(kind).select("*");
+  if (error) throw new Error(`${kind}: ${error.message}`);
+  if (existing[0] && !("url" in existing[0])) {
+    console.log(`[${kind}] no url column yet: run supabase/migrations/20261205_opportunity_sources.sql. Skipping.`);
+    return null;
+  }
+  return existing;
+}
+
+// Checks every candidate (deadline, duplicates, URL) and inserts the good ones.
+async function addItems(kind, items, existing) {
   const table = kind;
   const nameCol = kind === "scholarships" ? "name" : "title";
-  const { data: existing, error } = await db.from(table).select("*");
-  if (error) throw new Error(`${table}: ${error.message}`);
-  if (existing[0] && !("url" in existing[0])) {
-    console.log(`[${table}] no url column yet: run supabase/migrations/20261205_opportunity_sources.sql. Skipping discovery.`);
-    return 0;
-  }
   const hasSource = !existing[0] || "source" in existing[0];
   const seenUrl = new Set(existing.map((r) => normUrl(r.url)).filter(Boolean));
   const seenName = new Set(existing.map((r) => normName(r[nameCol])));
-
-  const notes = await research(kind, existing.map((r) => r[nameCol]));
-  const items = await extract(kind, notes);
   const minDate = new Date(TODAY.getTime() + 3 * 86400000);
 
   const rows = [];
@@ -282,7 +287,7 @@ async function discover(kind) {
     rows.push(row);
     if (rows.length >= MAX_NEW) break;
   }
-  console.log(`[${table}] found ${items.length}, adding ${rows.length}`);
+  console.log(`[${table}] candidates ${items.length}, adding ${rows.length}`);
   for (const r of rows) console.log(`  + ${r.name || r.title} · ${r.deadline} · ${r.url}`);
   if (!DRY && rows.length) {
     const { error: e } = await db.from(table).insert(rows);
@@ -291,12 +296,48 @@ async function discover(kind) {
   return rows.length;
 }
 
+async function discover(kind) {
+  const existing = await loadExisting(kind);
+  if (!existing) return 0;
+  const notes = await research(kind, existing.map((r) => r[kind === "scholarships" ? "name" : "title"]));
+  return addItems(kind, await extract(kind, notes), existing);
+}
+
 // ---------------------------------------------------------------- main
+// LIST=1: print what is already listed and active (for the local search task).
+if (process.env.LIST) {
+  for (const kind of ["scholarships", "internships"]) {
+    const nameCol = kind === "scholarships" ? "name" : "title";
+    const { data, error } = await db.from(kind).select("*").eq("active", true);
+    if (error) throw new Error(`${kind}: ${error.message}`);
+    console.log(`# ${kind} (${data.length} active)`);
+    for (const r of data) console.log(`${r[nameCol]} | ${r.deadline ?? ""} | ${r.url ?? ""}`);
+  }
+  process.exit(0);
+}
+
 const summary = {};
 summary.expiredScholarships = await expire("scholarships", "name");
 summary.expiredInternships = await expire("internships", "title");
 
-if (process.env.SKIP_DISCOVER) {
+if (process.env.IMPORT) {
+  // Candidates found by someone else (the daily Claude task on the owner's
+  // computer, scripts/refresh/LOCAL_TASK.md): {"scholarships":[…],"internships":[…]},
+  // same fields as ScholarshipOut / InternshipOut. Each kind is validated whole.
+  const input = JSON.parse(readFileSync(process.env.IMPORT, "utf8"));
+  for (const kind of ["scholarships", "internships"]) {
+    const schema = kind === "scholarships" ? ScholarshipOut : InternshipOut;
+    const parsed = schema.safeParse({ items: input[kind] ?? [] });
+    if (!parsed.success) {
+      console.error(`[${kind}] import rejected: ${parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+      summary[`new_${kind}`] = "rejected";
+      process.exitCode = 1;
+      continue;
+    }
+    const existing = await loadExisting(kind);
+    summary[`new_${kind}`] = existing ? await addItems(kind, parsed.data.items, existing) : 0;
+  }
+} else if (process.env.SKIP_DISCOVER) {
   console.log("Discovery skipped (SKIP_DISCOVER).");
 } else if (!anthropic) {
   console.log("ANTHROPIC_API_KEY not set: expiry done, discovery skipped.");
