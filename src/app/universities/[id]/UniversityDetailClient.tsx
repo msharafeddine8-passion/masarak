@@ -128,7 +128,7 @@ export default function UniversityDetailClient({ initialUni, id }: { initialUni:
               )}
             </div>
             <div className="flex-1">
-              <div className="text-sm opacity-85 mb-1">{uni.short} — {uni.region}</div>
+              <div className="text-sm opacity-85 mb-1">{uni.short} — {uni.campus || uni.region}</div>
               <h1 className="text-3xl md:text-4xl font-extrabold mb-3 flex items-center gap-2 flex-wrap">
                 {uni.name}
                 {verified && <VerifiedBadge size={26} />}
