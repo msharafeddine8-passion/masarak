@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { track, trackAsync } from '@/lib/analytics';
 import { emit } from '@/lib/events/emit';
 import Link from "next/link";
@@ -7,6 +7,8 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { isOpenItem } from "@/lib/deadline";
+import { formatNumber } from "@/lib/numbers";
 
 type RoleDef = {
   value: string;
@@ -26,8 +28,15 @@ const ROLES: RoleDef[] = [
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { t, dir } = useI18n();
+  const { t, dir, locale } = useI18n();
   const [step, setStep] = useState(1);
+  // Live count of scholarships open right now (no hardcoded "150+").
+  const [openSch, setOpenSch] = useState<number | null>(null);
+  useEffect(() => {
+    supabase.from("scholarships").select("id, deadline, active").eq("active", true).then(({ data, error }) => {
+      if (!error && data) setOpenSch(data.filter(r => isOpenItem(r as { active: boolean | null; deadline: string | null })).length);
+    });
+  }, []);
   const [role, setRole] = useState("student");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -139,12 +148,15 @@ export default function RegisterPage() {
             {([
               { icon: '✅', key: 'register.visual.benefit.1' as TranslationKey },
               { icon: '🧬', key: 'register.visual.benefit.2' as TranslationKey },
-              { icon: '🏆', key: 'register.visual.benefit.3' as TranslationKey },
+              { icon: '🏆', key: 'opp.register.benefit.3' as TranslationKey },
               { icon: '📄', key: 'register.visual.benefit.4' as TranslationKey },
             ]).map(b => (
               <div key={b.key} className="flex items-center gap-2">
                 <span className="text-xl">{b.icon}</span>
-                <span className="text-sm">{t(b.key)}</span>
+                <span className="text-sm">
+                  {t(b.key)}
+                  {b.key === 'opp.register.benefit.3' && openSch !== null && ` · ${formatNumber(openSch, locale)} ${t('opp.home.sch_open')}`}
+                </span>
               </div>
             ))}
           </div>
