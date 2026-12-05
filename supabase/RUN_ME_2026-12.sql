@@ -580,7 +580,7 @@ end $$;
 -- ===================== supabase/seed/darbi_eb9_math.sql
 -- «دربي» — first real content: EB9 (الشهادة المتوسطة) mathematics.
 -- Runs after supabase/migrations/20261205_curriculum_path.sql. Idempotent:
--- units/lessons use ON CONFLICT on their unique keys, questions ON CONFLICT (stem_hash).
+-- units/lessons use ON CONFLICT on their unique keys, questions skip a stem_hash already present.
 --
 -- Source of the unit list (all 11 units confirmed, status 'live'):
 --   CRDP, «توزيع المناهج / Détails du contenu» 2025-2026, mathematics, EB9 pages
@@ -692,7 +692,8 @@ insert into public.quiz_questions
    stem, stem_hash, options, correct_index, explanation, tags,
    status, track_code, review_status, lesson_id)
 select 'math', 'ar', v.difficulty, 'EB9', v.skill_code, v.cognitive_skill, v.question_type,
-       v.stem, md5(v.stem), v.options::jsonb, v.correct_index, v.explanation, v.tags::jsonb,
+       v.stem, encode(sha256(convert_to(v.stem, 'UTF8')), 'hex'), v.options::jsonb, v.correct_index, v.explanation,
+       array(select jsonb_array_elements_text(v.tags::jsonb)),
        'active', 'EB9', 'auto_checked', l.id
 from (values
   (1, 1, 'mcq', 1, 'MATH.EB9.REAL.TYPES', 'recall', 'أيّ من الأعداد التالية عدد غير نسبي (أصمّ)؟', '["√2","√9","0.25","7/3"]', 0, '√9 = 3 و 0.25 = 1/4 و 7/3 كلها أعداد نسبية (تُكتب على شكل كسر). أمّا √2 فلا يمكن كتابته على شكل كسر، فهو غير نسبي.', '["darbi","eb9","math","real","mcq"]'),
@@ -1108,9 +1109,11 @@ from (values
 ) as v(usort, lsort, question_type, difficulty, skill_code, cognitive_skill, stem, options, correct_index, explanation, tags)
 join public.curriculum_units u on u.track_code = 'EB9' and u.subject = 'math' and u.sort = v.usort
 join public.curriculum_lessons l on l.unit_id = u.id and l.sort = v.lsort
-on conflict (stem_hash) do nothing;
+-- stem_hash = sha256 hex of the stem, as the legacy rows; skip a stem already in the bank.
+where not exists (select 1 from public.quiz_questions q
+                  where q.stem_hash = encode(sha256(convert_to(v.stem, 'UTF8')), 'hex'));
 
 -- PILOT: uncomment to serve before teacher review
 -- update public.quiz_questions set review_status = 'approved'
 --  where track_code = 'EB9' and subject = 'math' and review_status = 'auto_checked'
---    and tags ? 'darbi';
+--    and 'darbi' = any(tags);
