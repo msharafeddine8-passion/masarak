@@ -2,10 +2,10 @@
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "حاسبة معادلة البكالوريا — BAC to GPA",
-  description: "حوّل علامتك إلى GPA دولي و SAT equivalent. اكتشف أي جامعات بتقبلك بمعدّلك في المنطقة العربية والعالم.",
+  title: "علامة البكالوريا اللبنانية: التقدير وشروط القبول",
+  description: "اختر فرعك (SG، SV، SE، LH) وعلامتك من 20: اعرف تقديرك، ومواعيد القبول الموثّقة في الجامعة اللبنانية وAUB وLAU وUSJ والبلمند وBAU، وروابط القبول لكل جامعات لبنان.",
   path: "/tools/bac-equivalence",
-  keywords: ["معادلة البكالوريا", "BAC to GPA", "حاسبة المعادلة", "قبول الجامعات"],
+  keywords: ["البكالوريا اللبنانية", "تقدير البكالوريا", "شروط القبول", "قبول الجامعات", "الجامعة اللبنانية"],
 });
 
 export default function Layout({ children }: { children: React.ReactNode }) {
