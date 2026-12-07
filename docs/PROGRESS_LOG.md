@@ -142,10 +142,12 @@ before this session) · **يحتاج مصدراً** (needs an official source) �
 `npm test` (node --test, no extra dependency) · `npx tsc --noEmit -p .`
 Last run 2026-12-07: 39 pass, 0 fail; tsc clean.
 
-## Waiting for approval (production data)
-- `supabase/fixes/2026-12-07_university_official_urls.sql` — 6 broken official links.
-- `supabase/fixes/2026-12-07_vocational_durations.sql` — BT/TS/LT durations, LT names
-  (until then the live page still says "لافته كهرباء عامة").
+## Production data fixes — applied 2026-12-07 (run by Mohamad in the SQL editor)
+- `supabase/fixes/2026-12-07_university_official_urls.sql` — 6 official links
+  (UPA, HFU, MUC, GLOBAL, SAL, ISAE). Checked through REST: all 6 updated.
+- `supabase/fixes/2026-12-07_vocational_durations.sql` — BT 3 years after grade 9;
+  TS and LT durations marked "needs confirming"; LT names fixed ("إجازة فنية (LT)").
+  Checked through REST.
 
 ## Next step
 Finish batch 2: guided vocational, university and graduate paths. Then batch 3
