@@ -45,14 +45,57 @@ before this session) · **يحتاج مصدراً** (needs an official source) �
   DGVTE; whether `lt-elec` / `lt-mec` (described as entry-level installation
   courses) are really LT or a BP/CAP-level programme.
 
-### 3. Scholarships counts — not started
-### 4. Fees, admission, employment, salaries — not started
+### 3. Scholarship counts and status — مُصلح مسبقاً جزئياً، وأُكمل (2026-12-07)
+- **Where the numbers came from:** home and register count active rows that are
+  open today; the directory defaults to "undergrad" + "hide closed"; login said
+  "60+" and the school page "+60" as fixed text. Live today: 87 records, 24 open,
+  18 match the default filter. Last-day handling (Beirut calendar day, open all
+  day) was already fixed before this session (**مُصلح مسبقاً**).
+- **Fix:** one definition in `src/lib/deadline.ts` → `opportunityStatus()`:
+  upcoming / open / closed / unannounced. An empty or unreadable date is now
+  "الموعد غير معلن" (before: counted as open, and the badge said "closed").
+  The directory shows the three numbers separately (matching · open today · total).
+  Login shows the live open-today count; the school page no longer gives a number.
+- Tests: `scripts/tests/opportunity-status.test.mjs` (10): before / on (late
+  evening) / after the deadline day in Beirut, empty → unannounced, rolling,
+  switched off, upcoming, Arabic digits, no hardcoded 60+, three counts shown.
+- **يحتاج مصدراً / حقلاً:** `opens_at` (opening date) and the funder's timezone are
+  not stored, so "upcoming" cannot be shown yet and a foreign funder may close a
+  few hours off Beirut time. Needs two columns + the daily refresh filling them.
+- Already on the detail page: official link or "الرابط الرسمي غير متوفر بعد".
+  Eligibility, coverage and remaining cost are free text per row — **يحتاج مصدراً**
+  row by row (not changed here).
+
+### 4. Fees, admission, employment, salaries — تأكّد، أُصلح العرض (2026-12-07)
+- **Found:** 35/40 universities show admission % and employment % with no source
+  column at all; fees are a range with no year or source; salaries (careers,
+  vocational) have no source. The "آخر تحديث" badge showed **1 April 2026 for
+  every university**: a fixed fallback, because the table has no `updated_at`.
+- **Fix:** under the university numbers: fees are a yearly estimate + the real
+  last-review month (`last_verified_at`); admission/employment rates are labelled
+  Masarak estimates, not university figures; link to the official/admissions page;
+  "بلّغ عن معلومة خاطئة" opens a prefilled mail (entity, field, page) to support,
+  where an editor checks and edits in the admin dashboard (nothing automatic).
+  Same note + report link on career and vocational salaries. The badge now uses
+  `last_verified_at` and shows nothing when there is no date.
+- Helpers: `src/lib/data-provenance.ts`, `correctionMailto` in `src/lib/contact.ts`.
+- Tests: `scripts/tests/data-provenance.test.mjs` (6).
+- **يحتاج مصدراً:** official fees per university for 2026-2027 with source URL and
+  year (fields `fees_source_url`, `fees_year` to add); admission and employment
+  rates only where the university publishes them; salaries from a named survey.
+- Noticed: AUT admissions link is `aut.edu/admissions-copy/` — it opens and its
+  title is the admissions page, but the address looks like a draft copy. To confirm.
 
 ## Tests
 `npm test` (node --test, no extra dependency) · `npx tsc --noEmit -p .`
-Last run 2026-12-07: 11 pass, 0 fail; tsc clean.
+Last run 2026-12-07: 27 pass, 0 fail; tsc clean.
+
+## Waiting for approval (production data)
+- `supabase/fixes/2026-12-07_university_official_urls.sql` — 6 broken official links.
+- `supabase/fixes/2026-12-07_vocational_durations.sql` — BT/TS/LT durations, LT names
+  (until then the live page still says "لافته كهرباء عامة").
 
 ## Next step
-Batch 1 item 3: trace the scholarship numbers on the home page (60+) vs the
-directory (25) vs filtered results; one status definition (upcoming / open /
-closed / date not announced) with the funder's timezone and last-day behaviour.
+Batch 2: student journeys — "بأي مرحلة إنت؟" entry, one path per stage
+(grade 9, secondary, BT/TS, university, graduate), each step linking the facts
+fixed in batch 1.

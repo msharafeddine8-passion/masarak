@@ -19,3 +19,20 @@ export function whatsappLink(message?: string): string {
   const base = `https://wa.me/${SUPPORT_WHATSAPP}`;
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
+
+/**
+ * mailto link that opens a correction report (wrong fee, rate, salary…) with the
+ * entity, the field and the page filled in. An editor checks it and edits the
+ * record in the admin dashboard; nothing changes automatically.
+ */
+export function correctionMailto(entity: string, field: string, pageUrl?: string): string {
+  const subject = `[مسارك] تصحيح معلومة — ${entity} — ${field}`;
+  const body = `المعلومة الخاطئة:
+
+المعلومة الصحيحة:
+
+رابط المصدر الرسمي:
+
+الصفحة: ${pageUrl ?? ""}`;
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

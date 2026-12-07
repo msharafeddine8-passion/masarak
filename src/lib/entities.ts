@@ -12,6 +12,7 @@ function uniFromDB(row: any) {
     desc: row.description, founded: row.founded, students: row.students, faculties: row.faculties,
     campus: row.campus, accred: row.accred, color: row.color, paths: row.paths || [], photo: row.photo,
     logo: row.logo_url,
+    lastVerifiedAt: row.last_verified_at ?? null, admissionsUrl: row.admissions_url ?? null, deadlineSource: row.deadline_source ?? null,
     phone: row.phone, email: row.email, address: row.address,
     application_deadline: row.application_deadline, requirements: row.requirements, notes: row.notes,
   };
@@ -39,6 +40,7 @@ function schoolFromDB(row: any) {
     features: row.features || [], desc: row.description, phone: row.phone, website: row.website,
     emoji: row.emoji, color: row.color, photo: row.photo,
     logo: row.logo_url,
+    lastVerifiedAt: row.last_verified_at ?? null, admissionsUrl: row.admissions_url ?? null, deadlineSource: row.deadline_source ?? null,
     email: row.email, address: row.address,
     application_deadline: row.application_deadline, requirements: row.requirements, notes: row.notes,
     slug: row.slug, country_code: row.country_code,
@@ -82,6 +84,7 @@ function instituteFromDB(row: any) {
     id: row.id, name: row.name, region: row.region, type: row.type, specialties: row.specialties || [],
     website: row.website, emoji: row.emoji,
     logo: row.logo_url,
+    lastVerifiedAt: row.last_verified_at ?? null, admissionsUrl: row.admissions_url ?? null, deadlineSource: row.deadline_source ?? null,
     phone: row.phone, email: row.email, address: row.address, notes: row.notes,
   };
 }

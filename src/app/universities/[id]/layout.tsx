@@ -53,7 +53,7 @@ export default async function UniversityDetailLayout(
             { label: uni?.name || "تفاصيل" },
           ]}
         />
-        {uni && <LastUpdated date={uni.updated_at} className="mb-3" />}
+        {uni && <LastUpdated date={uni.lastVerifiedAt ?? null} className="mb-3" />}
       </div>
       {children}
     </>

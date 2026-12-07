@@ -1,7 +1,7 @@
 import { formatNumber } from '@/lib/numbers';
 
 type Props = {
-  /** Date string or null. If null, falls back to a stable fallback for static data. */
+  /** Date string or null. If null or unreadable, nothing is shown. */
   date?: string | null;
   locale?: 'ar' | 'en';
   className?: string;
@@ -9,14 +9,14 @@ type Props = {
 
 /**
  * Sprint 2.6: visible "آخر تحديث" badge on entity detail pages.
- * Sourced from real DB `updated_at` when available; otherwise shows a stable
- * fallback so the page is honest about freshness instead of static text.
+ * Sourced from the record's review date (`last_verified_at`) or `updated_at`;
+ * with neither, nothing is shown, so the page never claims a review that did not happen.
  */
 export default function LastUpdated({ date, locale = 'ar', className = '' }: Props) {
-  // Stable fallback: the year of last content audit. We do NOT use Date.now()
-  // — that would change every render and lie about content freshness.
-  const fallbackDate = new Date('2026-04-01T00:00:00Z');
-  const d = date ? new Date(date) : fallbackDate;
+  // No date, no badge. A fixed fallback date (it was 1 April 2026) told every
+  // student the page was checked on a day nobody checked it.
+  if (!date) return null;
+  const d = new Date(date);
 
   if (Number.isNaN(d.getTime())) return null;
 

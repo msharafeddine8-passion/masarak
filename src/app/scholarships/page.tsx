@@ -6,7 +6,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useStudentContext } from "@/context/StudentContext";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
-import { daysUntilDeadline, isOpenItem, isRolling } from "@/lib/deadline";
+import { daysUntilDeadline, isOpenItem, isRolling, opportunityStatus, type OpportunityStatus } from "@/lib/deadline";
 import { formatNumber } from "@/lib/numbers";
 import {
   gpaAr, levelInfo, LEVEL_OPTIONS, matchesLevel, realUrl, regionAr, verifiedLabelAr,
@@ -31,6 +31,7 @@ interface Scholarship {
   level: StudyLevel;
   levelKnown: boolean;
   open: boolean;
+  status: OpportunityStatus;
   verified: string | null;
 }
 
@@ -70,12 +71,14 @@ function mapRow(row: Record<string, unknown>): Scholarship {
     level:    levelInfo(row).level,
     levelKnown: levelInfo(row).known,
     open:     isOpenItem({ active: row.active as boolean | null, deadline: row.deadline as string | null }),
+    status:   opportunityStatus({ active: row.active as boolean | null, deadline: row.deadline as string | null }),
     verified: verifiedLabelAr(row),
   };
 }
 
 function DeadlineBadge({ s }: { s: Scholarship }) {
   const { t, locale } = useI18n();
+  if (s.status === 'unannounced') return <span className="text-xs font-semibold text-amber-700">{t('opp.unannounced')}</span>;
   if (!s.open) return <span className="text-xs font-bold text-ink-subtle bg-bg-soft px-2 py-0.5 rounded-full">{t('opp.closed')}</span>;
   if (isRolling(s.deadline)) return <span className="text-xs font-semibold text-emerald-700">{t('opp.rolling')}</span>;
   const days = daysUntilDeadline(s.deadline);
@@ -128,7 +131,7 @@ export default function ScholarshipsPage() {
       const matchType   = typeFilter === "all" || s.type === typeFilter;
       const matchGpa    = gpaFilter === 0 || !s.gpa || s.gpa <= gpaFilter;
       const matchLevel  = matchesLevel(s.level, levelFilter);
-      const matchOpen   = !hideExpired || s.open;
+      const matchOpen   = !hideExpired || s.status !== "closed";
       return matchSearch && matchType && matchGpa && matchLevel && matchOpen;
     })
     // Open ones first, then the closest deadline.
@@ -284,7 +287,7 @@ export default function ScholarshipsPage() {
           </div>
 
           <div className="flex items-center justify-between mt-3 text-sm text-text-sub flex-wrap gap-2">
-            <span>{t('sch.showing')} <strong className="text-primary">{formatNumber(filtered.length, locale)}</strong> {t('sch.count.label')}</span>
+            <span data-testid="sch-counts">{t('sch.showing')} <strong className="text-primary">{formatNumber(filtered.length, locale)}</strong> {t('sch.count.label')} <span className="text-ink-subtle">· {t('opp.count.open_today')} {formatNumber(openCount, locale)} · {t('opp.count.total')} {formatNumber(scholarships.length, locale)}</span></span>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setHideExpired(!hideExpired)}

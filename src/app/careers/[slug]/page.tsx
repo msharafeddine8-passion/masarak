@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CAREERS, type Career } from "@/app/careers/data";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import { correctionMailto } from "@/lib/contact";
 
 // Sprint Content-4: SSR for career detail pages so Google sees the full
 // content (description, day-in-life, salaries, skills, AI impact).
@@ -189,6 +190,10 @@ export default async function CareerDetailPage({ params }: { params: { slug: str
               </div>
             </div>
           )}
+          <p data-testid="salary-note" className="text-[11px] leading-5 text-ink-subtle mt-3">
+            رواتب تقريبية بالدولار شهرياً، بلا مصدر رسمي منشور بعد — تختلف حسب الخبرة والمكان.{" "}
+            <a href={correctionMailto(fallback.titleAr, "الرواتب", `/careers/${params.slug}`)} className="underline">بلّغ عن معلومة خاطئة</a>
+          </p>
         </section>
 
         {/* Skills */}

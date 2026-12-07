@@ -434,7 +434,7 @@ export default async function SchoolProfilePage({ params }: { params: { country:
               <div className="text-3xl mb-1">📚</div><div className="text-sm font-bold">التخصصات</div><div className="text-[11px] text-white/70">شو بتدرس؟</div>
             </Link>
             <Link href="/scholarships" className="bg-white/10 hover:bg-white/20 transition-colors rounded-xl p-4 text-center">
-              <div className="text-3xl mb-1">🏆</div><div className="text-sm font-bold">المنح</div><div className="text-[11px] text-white/70">+60 منحة محدّثة</div>
+              <div className="text-3xl mb-1">🏆</div><div className="text-sm font-bold">المنح</div><div className="text-[11px] text-white/70">منح مفتوحة اليوم وتُحدَّث يومياً</div>
             </Link>
           </div>
         </div>

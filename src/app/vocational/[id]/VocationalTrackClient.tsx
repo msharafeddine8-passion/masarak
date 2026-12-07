@@ -6,6 +6,7 @@ import { useI18n, type TranslationKey } from "@/lib/i18n";
 import Breadcrumb from "@/components/Breadcrumb";
 import ErrorState from "@/components/ErrorState";
 import { stepForLevel, durationLabel, CERT_NAME, VERIFY_WITH } from "@/lib/vocational-pathways";
+import { correctionMailto } from "@/lib/contact";
 
 // Client island for the vocational track page. `initialTrack` is passed from the
 // server component so the full profile renders into the initial SSR HTML (SEO —
@@ -103,6 +104,10 @@ export default function VocationalTrackClient({ initialTrack, id }: { initialTra
             <div className="text-2xl font-extrabold text-blue-700">{track.salaryGulf}</div>
           </div>
         </div>
+        <p data-testid="salary-note" className="text-[11px] leading-5 text-ink-subtle -mt-2">
+          {t('prov.salary_estimate')}{' '}
+          <a href={correctionMailto(track.name, t('prov.field.salary'), `/vocational/${track.id}`)} className="underline">{t('prov.report')}</a>
+        </p>
         <div className="bg-surface rounded-2xl p-6 shadow-sm">
           <h2 className="font-bold text-lg text-[#1b3a6b] mb-3">{t('dp.voc.desc')}</h2>
           <p className="text-ink-muted leading-relaxed">{track.desc}</p>

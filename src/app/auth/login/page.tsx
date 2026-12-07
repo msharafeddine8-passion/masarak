@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
 import { useI18n } from "@/lib/i18n";
 import { fetchMyOrgs } from "@/lib/org";
+import { isOpenItem } from "@/lib/deadline";
 
 /**
  * Post-login destination from `?next=` (or the legacy `?redirect=`). Only a
@@ -39,7 +40,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [next, setNext] = useState<string | null>(null);
-  const [counts, setCounts] = useState({ unis: 40, majors: 32 });
+  const [counts, setCounts] = useState<{ unis: number; majors: number; sch: number | null }>({ unis: 40, majors: 32, sch: null });
 
   useEffect(() => {
     setNext(safeNextFromLocation());
@@ -47,8 +48,13 @@ export default function LoginPage() {
     Promise.all([
       supabase.from("universities").select("id", { count: "exact", head: true }).eq("is_active", true),
       supabase.from("majors").select("id", { count: "exact", head: true }),
-    ]).then(([u, m]) => {
-      setCounts((c) => ({ unis: u.count ?? c.unis, majors: m.count ?? c.majors }));
+      // Same definition as the scholarships directory: open today (Beirut).
+      supabase.from("scholarships").select("active,deadline").eq("active", true),
+    ]).then(([u, m, s]) => {
+      const sch = Array.isArray(s.data)
+        ? s.data.filter((r) => isOpenItem(r as { active?: boolean; deadline?: string })).length
+        : null;
+      setCounts((c) => ({ unis: u.count ?? c.unis, majors: m.count ?? c.majors, sch: sch ?? c.sch }));
     }).catch(() => { /* keep defaults */ });
   }, []);
 
@@ -114,7 +120,7 @@ export default function LoginPage() {
                 <div className="text-xs text-white/80">{t('login.visual.stat.majors')}</div>
               </div>
               <div>
-                <div className="text-3xl font-extrabold">60+</div>
+                <div className="text-3xl font-extrabold">{counts.sch ?? "—"}</div>
                 <div className="text-xs text-white/80">{t('login.visual.stat.tools')}</div>
               </div>
             </div>

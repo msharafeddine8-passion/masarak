@@ -12,6 +12,8 @@ import CampusLife from "@/components/CampusLife";
 import Breadcrumb from "@/components/Breadcrumb";
 import UniversityOfficialSection from "@/components/social/UniversityOfficialSection";
 import ErrorState from "@/components/ErrorState";
+import { verifiedMonth } from "@/lib/data-provenance";
+import { correctionMailto } from "@/lib/contact";
 
 interface Review {
   id: number;
@@ -161,6 +163,21 @@ export default function UniversityDetailClient({ initialUni, id }: { initialUni:
           <Stat label={t('dp.uni.stat.tuition')} value={uni.tuitionMin === 0 ? t('dp.uni.tuition_free') : (uni.tuitionMin ? `$${uni.tuitionMin.toLocaleString('en-US')}–${(uni.tuitionMax || uni.tuitionMin).toLocaleString('en-US')}` : '-')} />
           <Stat label={t('dp.uni.stat.acceptance')} value={uni.acceptance ? `${uni.acceptance}%` : '-'} />
           <Stat label={t('dp.uni.stat.employ')} value={uni.employRate ? `${uni.employRate}%` : '-'} />
+        </div>
+        <div data-testid="uni-figures-note" className="max-w-6xl mx-auto px-4 pb-4 text-[11px] leading-5 text-ink-subtle text-center">
+          {(() => {
+            const month = verifiedMonth((uni as any).lastVerifiedAt, lang === 'en' ? 'en' : 'ar');
+            const official = (uni as any).admissionsUrl || uni.url;
+            return (
+              <>
+                {t('prov.uni.fees_estimate')}{month ? ` ${t('prov.checked')} ${month}.` : '.'}{' '}
+                {t('prov.uni.rates_estimate')}{' '}
+                {official && <a href={official} target="_blank" rel="noopener noreferrer" className="underline">{t('prov.confirm_official')}</a>}
+                {' · '}
+                <a href={correctionMailto(`${uni.name} (${uni.short})`, t('prov.field.uni_figures'), `/universities/${uni.id}`)} className="underline">{t('prov.report')}</a>
+              </>
+            );
+          })()}
         </div>
       </div>
 

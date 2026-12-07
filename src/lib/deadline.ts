@@ -132,13 +132,40 @@ export function isDeadlinePassed(deadlineStr: string | null | undefined, now: Da
 }
 
 /**
- * Open = not switched off (active=false) and the deadline has not passed.
- * Rolling and unreadable deadlines count as open; the daily job switches dead
- * rows off.
+ * The one definition of an opportunity's state, used for every count and filter:
+ *   upcoming    — applications have not opened yet (opens_at is after today)
+ *   open        — the deadline is today or later, or the funder says "open all year"
+ *   closed      — switched off, or the deadline day has ended (Beirut calendar day)
+ *   unannounced — no date, or a date we cannot read: shown, but not counted as open
+ * The last day is open all day: a deadline without an hour closes at the end of
+ * that day in Beirut. The funder's own timezone is not stored yet, so a funder in
+ * another timezone may close a few hours earlier or later — the page says so.
  */
-export function isOpenItem(item: { active?: boolean | null; deadline?: string | null }, now: Date = new Date()): boolean {
-  if (item.active === false) return false;
-  return !isDeadlinePassed(item.deadline, now);
+export type OpportunityStatus = 'upcoming' | 'open' | 'closed' | 'unannounced';
+
+export function opportunityStatus(
+  item: { active?: boolean | null; deadline?: string | null; opens_at?: string | null },
+  now: Date = new Date(),
+): OpportunityStatus {
+  if (item.active === false) return 'closed';
+  if (item.opens_at) {
+    const o = parseDeadline(item.opens_at);
+    if (o.kind === 'date' && o.date.getTime() > beirutToday(now).getTime()) return 'upcoming';
+  }
+  const raw = item.deadline == null ? '' : String(item.deadline).trim();
+  if (!raw || raw === '—' || raw === '-') return 'unannounced';
+  const p = parseDeadline(raw);
+  if (p.kind === 'rolling') return 'open';
+  if (p.kind === 'unknown') return 'unannounced';
+  return p.date.getTime() < beirutToday(now).getTime() ? 'closed' : 'open';
+}
+
+/** Open today, by the definition above. */
+export function isOpenItem(
+  item: { active?: boolean | null; deadline?: string | null; opens_at?: string | null },
+  now: Date = new Date(),
+): boolean {
+  return opportunityStatus(item, now) === 'open';
 }
 
 /** True when the text says "open all year" or there is no date at all. */
