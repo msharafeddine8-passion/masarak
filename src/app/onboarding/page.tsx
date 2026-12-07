@@ -7,6 +7,7 @@ import { useI18n, type TranslationKey } from "@/lib/i18n";
 
 // value = stored/compared string (do NOT translate); key = visible label translation key.
 const GRADES = [
+  { value: "صف تاسع (بريفيه)", key: "onb.grade.g9" },
   { value: "ثانوي - الصف الأول", key: "onb.grade.hs1" },
   { value: "ثانوي - الصف الثاني", key: "onb.grade.hs2" },
   { value: "ثانوي - الصف الثالث", key: "onb.grade.hs3" },

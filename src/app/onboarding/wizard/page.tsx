@@ -12,6 +12,7 @@ import { track } from '@/lib/analytics';
  */
 
 const GRADES = [
+  { id: 'grade_9',  label: 'الصف التاسع (بريفيه)' },
   { id: 'grade_10', label: 'الصف العاشر' },
   { id: 'grade_11', label: 'الصف الحادي عشر' },
   { id: 'grade_12', label: 'الصف الثاني عشر (بكالوريا)' },
@@ -86,6 +87,8 @@ export default function WizardPage() {
   }
 
   function next() {
+    // Grade 9 has no secondary branch yet: skip that question.
+    if (step === 0 && grade === 'grade_9') { setTrack('na'); setStep(2); return; }
     if (step < 2) { setStep(s => s + 1); return; }
     finish();
   }

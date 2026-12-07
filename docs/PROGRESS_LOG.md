@@ -86,9 +86,61 @@ before this session) · **يحتاج مصدراً** (needs an official source) �
 - Noticed: AUT admissions link is `aut.edu/admissions-copy/` — it opens and its
   title is the admissions page, but the address looks like a draft copy. To confirm.
 
+## Batch 2 — student journeys (2026-12-07)
+
+### 1. Entry "بأي مرحلة إنت؟" → "شو بدك تعمل اليوم؟" — تأكّد، أُضيف
+- **Found:** the home page only offered direct browsing; nothing started from the
+  student's stage. Onboarding had no grade 9 option.
+- **Fix:** `/start` (stage → today's actions, stage kept in URL + localStorage);
+  a stage strip on the home page, first thing on mobile, inside the hero on
+  desktop. Direct browsing links stay. Grade 9 added to both onboarding screens
+  (the wizard skips the branch question for grade 9).
+- Helpers: `src/lib/journeys.ts` (pure, tested).
+
+### 2. Grade 9 — secondary school vs institute — تأكّد، أُضيف
+- `/start/grade-9`: area + interest → one school (DB schools, general only) and one
+  institute (nearest, teaching the interest first) → card with: path, subjects,
+  workshop time, teaching language, school day, fees, travel per month (student
+  types the daily fare), what comes next, who to ask, visit questions.
+  Every unknown fact reads "اسأل بالزيارة" — nothing is invented.
+- Save / share (state in the URL) / print; "بلّغ عن معلومة خاطئة".
+- **Bug found and fixed:** the card showed computing subjects for the Tripoli
+  institute (CNC, hydraulics, building) because subjects came from the interest.
+  Now subjects come from the institute; if it does not list the interest, an amber
+  note says to ask. A fee of $0 with no max now reads "مسجّلة عنّا $0 — اسأل عن
+  رسوم التسجيل" instead of looking free. Regression test added.
+
+### 3. Secondary — branch vs applying — تأكّد، أُضيف
+- `/start/secondary`: two tabs. **Branch:** SG/SV/SE/LH with subject focus, and a
+  note that each university decides which branch it accepts. **Applying:** area,
+  interest, budget → universities that list the programme, near first, budget fit
+  (within / maybe / over / unknown — missing fees never count as "within") → pick
+  two → plan: calculator links without and with 50% scholarship (calculator now
+  reads `?uni=&scholarship=&transport=`), admission date and scholarship date kept
+  separate (missing = "مش معلن عنّا" + the admission page), documents list,
+  save / share, link to the application tracker.
+- Tripoli + computer science + $5,000: UT (within) and UJ (maybe) near home. Tested.
+- Back from a university page restores `?pick=UT,UJ` and the plan. Checked in browser.
+- **Bug found and fixed:** "UT" matched the Twente "UTS" master's scholarship
+  (1 April 2027). Scholarships now match the university's full name only.
+  Regression test added.
+
+### 4. Vocational, university, graduate — جزئي
+- Each stage links to the existing pages (vocational, career DNA, internships,
+  CV builder, skill gap, jobs, interview prep, application tracker). The deeper
+  guided paths (certificate → continue or work; internship + hours + course
+  credit; job vs graduate study + funding) are **next**.
+
+### Found, not fixed yet (for later batches)
+- `/schools/compare` links `/schools/{static id}` → `/schools/1` is 404.
+- Wizard track id `lh` is labelled "علوم اقتصادية واجتماعية" (LH is literature).
+- Vocational `uniEquiv` text states admission rules with no source — **يحتاج مصدراً**.
+- Lebanese University computer science is missing from the programme data.
+- University admission deadlines are empty for most rows — **يحتاج مصدراً**.
+
 ## Tests
 `npm test` (node --test, no extra dependency) · `npx tsc --noEmit -p .`
-Last run 2026-12-07: 27 pass, 0 fail; tsc clean.
+Last run 2026-12-07: 39 pass, 0 fail; tsc clean.
 
 ## Waiting for approval (production data)
 - `supabase/fixes/2026-12-07_university_official_urls.sql` — 6 broken official links.
@@ -96,6 +148,5 @@ Last run 2026-12-07: 27 pass, 0 fail; tsc clean.
   (until then the live page still says "لافته كهرباء عامة").
 
 ## Next step
-Batch 2: student journeys — "بأي مرحلة إنت؟" entry, one path per stage
-(grade 9, secondary, BT/TS, university, graduate), each step linking the facts
-fixed in batch 1.
+Finish batch 2: guided vocational, university and graduate paths. Then batch 3
+(teacher, counsellor, admin, parents) and batch 4 (tools and UX).

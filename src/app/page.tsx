@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import TestimonialsSection from '@/components/TestimonialsSection';
 import { isOpenItem } from '@/lib/deadline';
 import { isJobRow, verifiedDaysAgo } from '@/lib/opportunities';
+import { STAGES } from '@/lib/journeys';
 
 // ─── Static data, keyed by translation IDs ────────────────────────────────────
 type Feature = { href: string; icon: string; tKey: TranslationKey; dKey: TranslationKey; color: string };
@@ -58,6 +59,20 @@ const PARTNERS = [
 
 export default function Home() {
   const { t, dir, locale } = useI18n();
+  // Journey entry: start from the student's stage. Direct browsing stays below it.
+  const stageEntry = (
+    <nav data-testid="stage-entry" aria-label={locale === 'en' ? 'Which stage are you at?' : 'بأي مرحلة إنت؟'} className="bg-surface/90 rounded-2xl border border-line shadow-sm p-4 mb-6 max-w-xl mx-auto lg:mx-0">
+      <div className="font-extrabold text-primary mb-3 text-start">{locale === 'en' ? 'Which stage are you at?' : 'بأي مرحلة إنت؟'}</div>
+      <div className="flex flex-wrap gap-2">
+        {STAGES.map((s) => (
+          <Link key={s.id} href={`/start?stage=${s.id}`} onClick={() => track('cta_click', { id: `stage_${s.id}`, location: 'home_hero' })}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-bg-soft hover:bg-bg-mint font-bold text-sm text-ink">
+            <span aria-hidden="true">{s.emoji}</span>{locale === 'en' ? s.en : s.ar}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
 
   // Dynamic stats from DB. Scholarships / internships are counted live as the
   // items open right now (active and not past the deadline): no made-up numbers.
@@ -118,6 +133,8 @@ export default function Home() {
         </div>
 
         <div className="relative container-page">
+          {/* On phones the entry comes first, above the illustration. */}
+          <div className="lg:hidden">{stageEntry}</div>
           <div className="grid lg:grid-cols-2 gap-10 lg:gap-8 items-center">
 
             {/* TEXT */}
@@ -138,6 +155,8 @@ export default function Home() {
                 <span className="text-primary font-bold"> {t('home.hero.subtitle.2')}</span>
                 {t('home.hero.subtitle.3')}
               </p>
+
+              <div className="hidden lg:block">{stageEntry}</div>
 
               <div className={`flex flex-wrap items-center justify-center ${dir === 'rtl' ? 'lg:justify-start' : 'lg:justify-start'} gap-3 mb-8 animate-fade-up`} style={{ animationDelay: '0.3s' }}>
                 <Link href="/career-dna" onClick={() => track('cta_click', { id: 'hero_primary_dna', location: 'home_hero' })} className="btn-primary text-lg px-7 py-4">

@@ -95,6 +95,25 @@ export default function CostCalculatorPage() {
     setTuitionMax(p.max);
   }
 
+  // Journeys open the calculator already set up:
+  //   /tools/cost-calculator?uni=AUST&scholarship=50&transport=60
+  // so a student can see the same programme with and without a scholarship.
+  useEffect(() => {
+    if (presetsLoading || typeof window === "undefined") return;
+    const q = new URLSearchParams(window.location.search);
+    const uni = q.get("uni");
+    if (uni) {
+      const p = presets.find((x) => x.short.toLowerCase() === uni.toLowerCase());
+      if (p) pickPreset(p);
+    }
+    const pct = Number(q.get("scholarship"));
+    if (Number.isFinite(pct) && pct > 0 && pct <= 100) setScholarshipPercent(pct);
+    const tr = Number(q.get("transport"));
+    if (Number.isFinite(tr) && tr > 0) setTransport(tr);
+    // Run once, after the university list arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetsLoading]);
+
   return (
     <main className="min-h-screen bg-bg-soft py-12 px-4" dir={dir}>
       <div className="container mx-auto max-w-4xl">
