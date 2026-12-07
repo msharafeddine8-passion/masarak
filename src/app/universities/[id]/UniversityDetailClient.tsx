@@ -156,9 +156,9 @@ export default function UniversityDetailClient({ initialUni, id }: { initialUni:
 
       <div className="bg-surface border-b border-line">
         <div className="max-w-6xl mx-auto px-4 py-5 grid grid-cols-2 md:grid-cols-5 gap-4 text-center">
-          <Stat label={t('dp.uni.stat.students')} value={uni.students ? uni.students.toLocaleString() : '-'} />
+          <Stat label={t('dp.uni.stat.students')} value={uni.students ? uni.students.toLocaleString('en-US') : '-'} />
           <Stat label={t('dp.uni.stat.faculties')} value={uni.faculties || '-'} />
-          <Stat label={t('dp.uni.stat.tuition')} value={uni.tuitionMin === 0 ? t('dp.uni.tuition_free') : (uni.tuitionMin ? `$${uni.tuitionMin.toLocaleString()}–${(uni.tuitionMax || uni.tuitionMin).toLocaleString()}` : '-')} />
+          <Stat label={t('dp.uni.stat.tuition')} value={uni.tuitionMin === 0 ? t('dp.uni.tuition_free') : (uni.tuitionMin ? `$${uni.tuitionMin.toLocaleString('en-US')}–${(uni.tuitionMax || uni.tuitionMin).toLocaleString('en-US')}` : '-')} />
           <Stat label={t('dp.uni.stat.acceptance')} value={uni.acceptance ? `${uni.acceptance}%` : '-'} />
           <Stat label={t('dp.uni.stat.employ')} value={uni.employRate ? `${uni.employRate}%` : '-'} />
         </div>
@@ -191,7 +191,7 @@ export default function UniversityDetailClient({ initialUni, id }: { initialUni:
                   <InfoRow label={t('dp.uni.info.campus')} value={uni.campus || '-'} />
                   <InfoRow label={t('dp.uni.info.accred')} value={uni.accred || '-'} />
                   <InfoRow label={t('dp.uni.info.founded')} value={uni.founded ? uni.founded.toString() : '-'} />
-                  <InfoRow label={t('dp.uni.info.students')} value={uni.students ? uni.students.toLocaleString() : '-'} />
+                  <InfoRow label={t('dp.uni.info.students')} value={uni.students ? uni.students.toLocaleString('en-US') : '-'} />
                 </div>
                 {uni.paths?.length > 0 && (
                   <div>

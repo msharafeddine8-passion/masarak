@@ -6,26 +6,27 @@ import Script from 'next/script';
 import { UNIVERSITIES } from '@/app/universities/data';
 
 // Lebanese university coordinates (approx; refined from public Google Maps).
-const UNI_COORDS: Record<number, [number, number]> = {
-  1:  [33.9003, 35.4777], // AUB
-  2:  [33.8938, 35.4915], // LAU
-  3:  [33.8892, 35.5043], // USJ
-  4:  [33.8736, 35.5442], // UL
-  5:  [33.9817, 35.6111], // USEK
-  6:  [34.3702, 35.6803], // UOB - Balamand
-  7:  [34.0167, 35.7167], // NDU - Louaize
-  8:  [33.8889, 35.5103], // ESA
-  9:  [33.8333, 35.6000], // UA
-  10: [33.8900, 35.5200], // LIU
-  11: [33.8775, 35.5108], // HU - Haigazian
-  12: [33.8867, 35.5167], // ALBA - Sin El Fil
-  13: [34.4361, 35.8497], // UJ - Tripoli
-  14: [33.8542, 35.4839], // IAU
-  15: [34.0117, 35.6450], // LGU
-  16: [34.4361, 35.8500], // EIU - Tripoli
-  17: [33.8633, 35.5111], // UC - Beirut suburb
-  18: [33.4500, 35.4000], // UIL - South
-  19: [34.4350, 35.8487], // UT - Tripoli
+// Keyed by the university's short code, not its id: ids follow the database
+// and a list keyed by position once put LIU's pin on another university.
+const UNI_COORDS: Record<string, [number, number]> = {
+  AUB:  [33.9003, 35.4777],
+  LAU:  [33.8938, 35.4915],
+  USJ:  [33.8892, 35.5043],
+  LU:   [33.8736, 35.5442], // Lebanese University, Hadath
+  USEK: [33.9817, 35.6111],
+  UOB:  [34.3702, 35.6803], // Balamand
+  NDU:  [34.0167, 35.7167], // Louaize
+  ESA:  [33.8889, 35.5103],
+  UPA:  [33.8333, 35.6000], // Antonine
+  LIU:  [33.8900, 35.5200],
+  HU:   [33.8775, 35.5108], // Haigazian
+  UJ:   [34.4361, 35.8497], // Jinan, Tripoli
+  IAU:  [33.8542, 35.4839], // Imam Ouzai
+  LGU:  [34.0117, 35.6450],
+  EIU:  [34.4361, 35.8500], // Tripoli
+  AKU:  [33.8633, 35.5111], // Al-Kafaat
+  IUL:  [33.4500, 35.4000], // Islamic University of Lebanon, South
+  UT:   [34.4350, 35.8487], // Tripoli
 };
 
 export default function UniversitiesMapPage() {
@@ -49,14 +50,14 @@ export default function UniversitiesMapPage() {
       }).addTo(map);
 
       UNIVERSITIES.forEach((u) => {
-        const c = UNI_COORDS[u.id];
+        const c = UNI_COORDS[u.short];
         if (!c) return;
         const m = L.marker(c).addTo(map);
         const popup = `
           <div style="direction:rtl;min-width:200px;font-family:system-ui">
             <strong style="font-size:14px;color:#012730">${u.name}</strong>
             <div style="font-size:11px;color:#666;margin:4px 0">${u.short} · ${u.region}</div>
-            <div style="font-size:12px;color:#1b3a6b">رسوم: $${u.tuitionMin.toLocaleString()} – $${u.tuitionMax.toLocaleString()} سنوياً</div>
+            ${u.tuitionMin != null && u.tuitionMax != null ? `<div style="font-size:12px;color:#1b3a6b">رسوم تقديرية: $${u.tuitionMin.toLocaleString()} – $${u.tuitionMax.toLocaleString()} سنوياً</div>` : `<div style="font-size:12px;color:#666">الرسوم غير متوفرة — راجع موقع الجامعة</div>`}
             <a href="/universities/${u.id}" style="display:inline-block;margin-top:8px;background:#1b3a6b;color:white;padding:4px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700">صفحة الجامعة ←</a>
           </div>
         `;

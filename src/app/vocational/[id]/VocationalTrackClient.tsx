@@ -5,6 +5,7 @@ import { fetchTrackById } from "@/lib/entities";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import Breadcrumb from "@/components/Breadcrumb";
 import ErrorState from "@/components/ErrorState";
+import { stepForLevel, durationLabel, CERT_NAME, VERIFY_WITH } from "@/lib/vocational-pathways";
 
 // Client island for the vocational track page. `initialTrack` is passed from the
 // server component so the full profile renders into the initial SSR HTML (SEO —
@@ -40,6 +41,7 @@ export default function VocationalTrackClient({ initialTrack, id }: { initialTra
   }
 
   const demandColor = { "عالٍ جداً": "bg-emerald-100 text-emerald-700", "عالٍ": "bg-blue-100 text-blue-700", "متوسط": "bg-amber-100 text-amber-700", "منخفض": "bg-bg-soft text-ink-muted" }[track.demand as string] || "bg-bg-soft";
+  const pathStep = stepForLevel(String(track.level || ""));
   const levelLabelKeys: Record<string, TranslationKey> = { LT: 'dp.voc.lvl.LT', BT: 'dp.voc.lvl.BT', TS: 'dp.voc.lvl.TS', licence: 'dp.voc.lvl.licence' };
 
   return (
@@ -60,7 +62,7 @@ export default function VocationalTrackClient({ initialTrack, id }: { initialTra
               <h1 className="text-3xl md:text-4xl font-extrabold mb-3">{track.name}</h1>
               <div className="flex flex-wrap gap-2 text-sm">
                 <span className="bg-surface/15 backdrop-blur px-3 py-1 rounded-full font-semibold">{levelLabelKeys[track.level as string] ? t(levelLabelKeys[track.level as string]) : track.level}</span>
-                <span className="bg-surface/15 backdrop-blur px-3 py-1 rounded-full">{track.duration}</span>
+                <span className="bg-surface/15 backdrop-blur px-3 py-1 rounded-full">{pathStep ? durationLabel(pathStep) : track.duration}</span>
                 <span className={`${demandColor} px-3 py-1 rounded-full font-semibold`}>{t('dp.voc.demand_label')} {track.demand}</span>
               </div>
             </div>
@@ -68,6 +70,29 @@ export default function VocationalTrackClient({ initialTrack, id }: { initialTra
         </div>
       </section>
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+        {pathStep && (
+          <section aria-labelledby="cert-path" className="bg-surface rounded-2xl p-6 shadow-sm border border-line">
+            <h2 id="cert-path" className="font-bold text-lg text-[#1b3a6b] mb-3">مسار الشهادة</h2>
+            <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+              <div><dt className="text-ink-subtle">الشهادة المطلوبة قبلها</dt><dd className="font-semibold">{pathStep.from.map((c) => CERT_NAME[c]).join(' أو ')}</dd></div>
+              <div><dt className="text-ink-subtle">الشهادة التي تحصل عليها</dt><dd className="font-semibold">{pathStep.targetName}</dd></div>
+              <div><dt className="text-ink-subtle">الاختصاص</dt><dd className="font-semibold">{track.sector}</dd></div>
+              <div><dt className="text-ink-subtle">المدة</dt><dd className="font-semibold">{pathStep.durationYears !== null ? `${pathStep.durationYears} سنوات` : 'تحتاج تأكيداً'}</dd></div>
+            </dl>
+            <ul className="list-disc ps-5 mt-3 text-sm text-ink-muted space-y-1">
+              {pathStep.conditions.map((c) => <li key={c}>{c}</li>)}
+            </ul>
+            <p className="mt-3 text-sm bg-amber-50 text-amber-900 rounded-xl p-3">
+              هذه المعلومات من مرجع عام وليست قرار قبول. شروط هذه السنة يحدّدها: {VERIFY_WITH}.
+            </p>
+            <p className="mt-2 text-xs text-ink-subtle">
+              المصدر:{' '}
+              {pathStep.sources.map((s, i) => (
+                <span key={s.url}>{i > 0 && ' · '}<a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.title}</a></span>
+              ))}
+            </p>
+          </section>
+        )}
         <div className="grid md:grid-cols-2 gap-4">
           <div className="bg-surface rounded-2xl p-6 shadow-sm border-r-4 border-emerald-500">
             <div className="text-sm text-ink-subtle mb-1">{t('dp.voc.salary_lb')}</div>

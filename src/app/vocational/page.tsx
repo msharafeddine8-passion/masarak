@@ -5,6 +5,7 @@ import { TRACKS as STATIC_TRACKS, INSTITUTES as STATIC_INSTITUTES, type Vocation
 import { fetchTracks, fetchInstitutes } from "@/lib/entities";
 import { useI18n } from "@/lib/i18n";
 import { normalizeAr } from "@/lib/utils";
+import { stepForLevel, durationLabel } from "@/lib/vocational-pathways";
 
 export default function VocationalPage() {
   const { t, dir } = useI18n();
@@ -145,7 +146,7 @@ function TrackCard({ track }: { track: VocationalTrack }) {
       <p className="text-xs text-ink-subtle mb-3">{track.sector}</p>
       <p className="text-sm text-ink-muted line-clamp-2 mb-3">{track.desc}</p>
       <div className="border-t pt-3 space-y-1 text-xs">
-        <div className="flex justify-between"><span className="text-ink-subtle">{t('voc.card.duration')}</span> <span className="font-semibold">{track.duration}</span></div>
+        <div className="flex justify-between"><span className="text-ink-subtle">{t('voc.card.duration')}</span> <span className="font-semibold">{(() => { const s = stepForLevel(String(track.level || "")); return s ? durationLabel(s) : track.duration; })()}</span></div>
         <div className="flex justify-between"><span className="text-ink-subtle">{t('voc.card.salary_lb')}</span> <span className="font-semibold text-emerald-600">{track.salaryLB}</span></div>
         <div className="flex justify-between"><span className="text-ink-subtle">{t('voc.card.salary_gulf')}</span> <span className="font-semibold text-blue-600">{track.salaryGulf}</span></div>
       </div>
