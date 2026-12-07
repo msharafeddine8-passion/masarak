@@ -33,16 +33,16 @@ export const STAGES: Stage[] = [
     id: "vocational", emoji: "🛠️", ar: "مهني (BT / TS)", en: "Vocational (BT / TS)",
     hintAr: "كمّل دراسة أو ابدأ شغل", hintEn: "Continue studying or start working",
     actions: [
-      { id: "continue", ar: "شو الشهادة الجاية بعد شهادتي؟", en: "What comes after my certificate?", href: "/vocational" },
-      { id: "work", ar: "دوّر على تدريب أو شغل باختصاصي", en: "Find an internship or job in my field", href: "/internships" },
-      { id: "cv", ar: "حضّر سيرتك الذاتية", en: "Prepare your CV", href: "/tools/cv-builder" },
+      { id: "plan", ar: "خطّتي: كمّل دراسة أو إبدأ شغل", en: "My plan: continue studying or start working", href: "/start/vocational" },
+      { id: "continue", ar: "شوف كل الاختصاصات المهنية", en: "See all vocational specialties", href: "/vocational" },
+            { id: "cv", ar: "حضّر سيرتك الذاتية", en: "Prepare your CV", href: "/tools/cv-builder" },
     ],
   },
   {
     id: "university", emoji: "🎓", ar: "جامعي", en: "University",
     hintAr: "تدريب، مشروع، أو تغيير اختصاص", hintEn: "Internship, project, or changing major",
     actions: [
-      { id: "internship", ar: "لاقي تدريب يناسب اختصاصك ووقتك", en: "Find an internship for your major and time", href: "/internships" },
+      { id: "internship", ar: "لاقي تدريب يناسب اختصاصك ووقتك، واسأل عن احتسابه", en: "Find an internship that fits your week, and ask about credit", href: "/start/university" },
       { id: "track", ar: "تابع طلباتي ومواعيدها", en: "Track my applications and dates", href: "/tools/application-tracker" },
       { id: "skills", ar: "شو المهارات الناقصتني؟", en: "Which skills am I missing?", href: "/tools/skill-gap" },
     ],
@@ -51,9 +51,9 @@ export const STAGES: Stage[] = [
     id: "graduate", emoji: "💼", ar: "خرّيج", en: "Graduate",
     hintAr: "أول وظيفة أو دراسات عليا", hintEn: "First job or graduate studies",
     actions: [
-      { id: "job", ar: "دوّر على أول وظيفة", en: "Find a first job", href: "/jobs" },
+      { id: "job", ar: "خطّة أول وظيفة", en: "First-job plan", href: "/start/graduate" },
       { id: "interview", ar: "تمرّن على مقابلة", en: "Practise an interview", href: "/tools/interview-prep" },
-      { id: "masters", ar: "منح الدراسات العليا", en: "Graduate scholarships", href: "/scholarships" },
+      { id: "masters", ar: "دراسات عليا وتمويلها", en: "Graduate studies and funding", href: "/start/graduate?mode=study" },
     ],
   },
 ];

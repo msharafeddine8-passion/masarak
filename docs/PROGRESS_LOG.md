@@ -125,11 +125,48 @@ before this session) · **يحتاج مصدراً** (needs an official source) �
   (1 April 2027). Scholarships now match the university's full name only.
   Regression test added.
 
-### 4. Vocational, university, graduate — جزئي
-- Each stage links to the existing pages (vocational, career DNA, internships,
-  CV builder, skill gap, jobs, interview prep, application tracker). The deeper
-  guided paths (certificate → continue or work; internship + hours + course
-  credit; job vs graduate study + funding) are **next**.
+### 4. Vocational — certificate → continue or work — تأكّد، أُضيف
+- `/start/vocational`: certificate (BP / BT / Bac / TS) + specialty + area, then
+  two tabs. **Continue:** next certificate from the ladder in
+  `vocational-pathways.ts` (duration or "needs confirming", conditions, source),
+  the tracks at that level in the same specialty, nearby institutes (one not
+  listing the specialty is marked "ask"), questions for the institute; TS/BT
+  holders are pointed to the equivalence tool and the admissions office instead
+  of the unsourced `uniEquiv` text. **Work:** open openings in the field, the
+  salary as a Masarak estimate + report link, CV → letter → tracker → interview,
+  questions for an employer. Save / share / print.
+
+### 5. University — internship that fits my week + course credit — تأكّد، أُضيف
+- `/start/university`: field, area, semester or summer, hours a week, weeks.
+  Open internships in the field with a fit label read from the duration text
+  (full time does not fit a 10-hour semester week; "flexible" fits; unclear →
+  ask). Hours add up (10 × 8 ≈ 80) with a note that each faculty sets its
+  minimum. A project idea per field when nothing fits. A ready message to the
+  internship coordinator asking about credits, minimum hours, papers and the
+  registration date — copy or open in email. "Add to my tracker" writes to the
+  existing application tracker. Back from the tracker restores `?pick=`.
+  Checked in the browser (desktop + 375 px).
+- **Bug found and fixed:** the UN volunteering call was listed under computing
+  because its description says "منصة UNV الإلكترونية" (online platform) and the
+  computing words include "إلكترون". Openings now match on sector, title and
+  requirements only; "IT" only as a capitalised word. Regression test added.
+
+### 6. Graduate — first job, or graduate studies + funding — تأكّد، أُضيف
+- `/start/graduate`: **First job:** open entry-level jobs in the field (none in
+  the database today — the page says so and links to /jobs) and four steps to
+  tick (CV, letter, tracker, interview), kept in the link. **Graduate studies:**
+  graduate scholarships open today, only when their text says graduate level,
+  the field's own first (computing today: MBZUAI, KAUST, EPFL, UvA, AUB
+  Mastercard, Erasmus Mundus); funding routes to ask about; documents list.
+- Shared: `src/lib/journeys-work.ts` (pure), `src/app/start/PlanActions.tsx`
+  (save / share / print; a link like `?mode=study` wins over saved choices).
+  Stage actions on `/start` now lead to the three journeys.
+- Tests: `scripts/tests/journeys-work.test.mjs` (13).
+- Data today: 4 open internships, 0 open jobs. The journeys work with that and
+  say so; more openings come from the daily refresh.
+- Also: `tsconfig` allows `.ts` import extensions (the pure helpers import each
+  other and run in node tests); offline university copy re-synced after the
+  official-link fix (the identity test caught it).
 
 ### Found, not fixed yet (for later batches)
 - `/schools/compare` links `/schools/{static id}` → `/schools/1` is 404.
@@ -140,7 +177,7 @@ before this session) · **يحتاج مصدراً** (needs an official source) �
 
 ## Tests
 `npm test` (node --test, no extra dependency) · `npx tsc --noEmit -p .`
-Last run 2026-12-07: 39 pass, 0 fail; tsc clean.
+Last run 2026-12-07: 52 pass, 0 fail; tsc clean.
 
 ## Production data fixes — applied 2026-12-07 (run by Mohamad in the SQL editor)
 - `supabase/fixes/2026-12-07_university_official_urls.sql` — 6 official links
@@ -150,5 +187,5 @@ Last run 2026-12-07: 39 pass, 0 fail; tsc clean.
   Checked through REST.
 
 ## Next step
-Finish batch 2: guided vocational, university and graduate paths. Then batch 3
-(teacher, counsellor, admin, parents) and batch 4 (tools and UX).
+Batch 2 is done. Next: batch 3 (teacher, counsellor, admin, parents), then
+batch 4 (tools and UX). The "found, not fixed yet" list above goes with them.
